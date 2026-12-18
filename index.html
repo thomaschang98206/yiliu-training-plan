@@ -791,9 +791,9 @@ function route() {
   else if ((m = h.match(/^book-type-(\w+)$/)) && byId(m[1])) { const k = TYPES.indexOf(byId(m[1])), nx = TYPES[(k + 1) % 3], pv = TYPES[(k + 2) % 3]; open({...typePages(byId(m[1])), prev: `book-type-${pv.id}`, next: `book-type-${nx.id}`, prevLabel: pv.t, nextLabel: nx.t}); }
   else {
     book.classList.remove('on'); for (const a of document.querySelectorAll('#chs a')) a.classList.remove('on');
-    if ((m = h.match(/^batter-(\d+)$/)) && MAP[m[1] - 1]) { const n = +m[1]; zoom(typeOf(MAP[n - 1].t).id, n); batterPanel(n); }
-    else if ((m = h.match(/^type-(\w+)$/)) && byId(m[1])) { zoom(m[1]); typePanel(byId(m[1])); }
-    else { zoom(null); introPanel(); }
+    if ((m = h.match(/^batter-(\d+)$/)) && MAP[m[1] - 1]) { const n = +m[1]; batterPanel(n); if (narrow()) { forceMini = true; const st = $('stage'); st.style.transition = 'none'; setMini(); void st.offsetHeight; st.style.transition = ''; } zoom(typeOf(MAP[n - 1].t).id, n); }
+    else if ((m = h.match(/^type-(\w+)$/)) && byId(m[1])) { forceMini = false; typePanel(byId(m[1])); setMini(); zoom(m[1]); }
+    else { forceMini = false; introPanel(); setMini(); zoom(null); }
   }
 }
 addEventListener('hashchange', route);
@@ -1088,7 +1088,17 @@ function batterPanel(n) {
     ${chipsHTML(n, '換一位打者')}`;
   panel.scrollTop = 0;
 }
-panel.addEventListener('scroll', () => $('app').classList.toggle('mini', narrow() && panel.scrollTop > 30), {passive: true});
+// phones: the picture shrinks to 30% while reading the panel. Choosing a batter goes straight to that state;
+// pulling the panel down at its top, or tapping the picture, brings the full picture back.
+let forceMini = false;
+const setMini = () => $('app').classList.toggle('mini', narrow() && (forceMini || panel.scrollTop > 30));
+panel.addEventListener('scroll', setMini, {passive: true});
+{ let ty = null;
+  panel.addEventListener('touchstart', e => { ty = panel.scrollTop <= 0 ? e.touches[0].clientY : null; }, {passive: true});
+  panel.addEventListener('touchmove', e => { if (ty != null && e.touches[0].clientY - ty > 40 && forceMini) { forceMini = false; setMini(); ty = null; } }, {passive: true});
+  $('stage').addEventListener('click', () => { if (forceMini && narrow()) { forceMini = false; panel.scrollTop = 0; setMini(); } });
+  $('stage').addEventListener('transitionend', e => { if (e.target === $('stage') && $('app').classList.contains('zoomed')) place(); });
+}
 panel.addEventListener('click', e => { if (e.target.closest('[data-back]')) { history.replaceState(null, '', location.pathname + location.search); route(); } });
 
 // ---------- loader: real download progress of the key visual, shown as a season's dates ----------
