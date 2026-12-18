@@ -70,6 +70,14 @@ html,body{overflow:hidden}
 .garow.best .fb i{background:var(--or)}
 .garow.win{outline:2px solid var(--or)}
 
+.gps{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}
+.gp{background:var(--pale);padding:6px 9px;font-size:14px;font-weight:700}
+.gp small{display:block;font-size:12px;color:var(--soft);font-weight:400}
+.gp.own{font-weight:400;color:var(--soft)}
+.gp.low{color:var(--or)}
+.nrx{display:grid;grid-template-columns:5.6em 5.4em minmax(0,1fr);gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.nrx small{display:block;color:var(--soft);font-size:12.5px}
+@media(max-width:560px){.nrx{grid-template-columns:5em minmax(0,1fr)}.nrx .st{grid-column:1/-1}}
 .case{background:#fff;padding:14px 16px;margin-top:12px}
 .case .cl{display:grid;grid-template-columns:7.5em minmax(0,1fr) minmax(0,1fr);gap:8px;font-size:13px;color:var(--soft);margin-bottom:4px}
 .case .sw{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}.case .sw.a,.case .cb i.a{background:var(--or)}.case .sw.b,.case .cb i.b{background:#9a9a9a}
@@ -514,18 +522,17 @@ input[type=range].in{width:100%;accent-color:var(--or);height:44px}
 
 <template id="ch-7" data-s="落地" data-t="數據最後要回到球場，變成下一次訓練">
 <section>
-  <h3>練習處方：練什麼、目前多少、卡在哪裡</h3>
+  <h3>練習處方：每個人的定位，和想換型要補什麼</h3>
   <div class="grid g3">
-    <div class="key"><span class="big">2 位</span><b>練習打得出、比賽用不出</b><span class="note" style="margin:0">教練：時機、選球點；適合 Live BP</span></div>
-    <div class="key"><span class="big">2 位</span><b>練習與比賽都偏低</b><span class="note" style="margin:0">教練：揮棒軌跡、擊球點</span></div>
-    <div class="key"><span class="big">8 位</span><b>兩邊都好，或比賽好於練習</b><span class="note" style="margin:0">維持；可當同型隊友的榜樣。另 2 位比賽資料少，先看練習</span></div>
+    <div class="key"><span class="big">14 位</span><b>每個人都有型態</b><span class="note" style="margin:0">同群機率越高，定位越穩</span></div>
+    <div class="key"><span class="big">12 位</span><b>看得出方向</b><span class="note" style="margin:0">想換型，表上就是要補的那一項</span></div>
+    <div class="key"><span class="big">2 位</span><b>練習和比賽都偏低</b><span class="note" style="margin:0">先由教練看揮棒，再談換型</span></div>
   </div>
-  <p class="punch">同一個目標，有人卡在練習、有人卡在比賽，練法就不一樣。</p>
+  <p class="punch">每個人先知道自己在哪一型；想換型時，系統直接列出差幾顆。要不要換、怎麼練，由教練和球員決定。</p>
 </section>
 <section>
-  <h3>每位打者的處方</h3>
+  <h3>14 位打者的定位與要補的一項</h3>
   <div class="seg" data-rxseg><button aria-pressed="true" data-t="">全部</button><button aria-pressed="false" data-t="長打偏向">長打偏向</button><button aria-pressed="false" data-t="接觸偏向">接觸偏向</button><button aria-pressed="false" data-t="均衡">均衡</button></div>
-  <div class="lg"><span><i style="background:#fff;border:3px solid var(--ink)"></i>正投練習</span><span><i style="background:var(--or)"></i>比賽</span><span>虛線＝隊上練習中位數</span></div>
   <div data-rx style="margin-top:8px"></div>
 </section>
 <section>
@@ -622,12 +629,14 @@ const caseHTML = n => { const C = CASE[n]; if (!C) return ''; const num = v => t
     <div class="cl"><span></span><span><i class="sw a"></i>${esc(C.cols[0])}</span><span><i class="sw b"></i>${esc(C.cols[1])}</span></div>
     ${C.rows.map(r => `<div class="cr"><b>${esc(r[0])}</b><div class="cb"><i class="a" style="width:${num(r[1]) / mx(r) * 100}%"><em>${esc(r[1])}</em></i><i class="b" style="width:${num(r[2]) / mx(r) * 100}%"><em>${esc(r[2])}</em></i></div><small class="${r[4] ? 'hot' : ''}">${esc(r[3])}</small></div>`).join('')}
     <p class="note">${esc(C.note)}要不要這樣練、怎麼練，還是教練決定。</p></div>`; };
-const RX = {
- '打者 1':['拉打',.242,.286,'兩邊都好，維持'],'打者 2':['拉打',.265,.111,'比賽資料少，先看練習'],'打者 3':['拉打',.18,0,'比賽資料少，先看練習'],'打者 4':['拉打',.33,.30,'兩邊都好，維持'],
- '打者 5':['推打',.15,.20,'兩邊都好，維持'],'打者 6':['推打',.081,.111,'比賽好於練習'],'打者 7':['推打',.072,.158,'比賽好於練習'],'打者 8':['推打',.126,.074,'兩邊都好，維持'],'打者 9':['推打',.043,0,'練習與比賽都偏低'],
- '打者 10':['拉打',.173,.20,'比賽好於練習'],'打者 11':['拉打',.211,.152,'比賽好於練習'],'打者 12':['推打',.12,.036,'練習打得出、比賽用不出'],'打者 13':['拉打',.282,.045,'練習打得出、比賽用不出'],'打者 14':['推打',.065,0,'練習與比賽都偏低']
-};
-const ADVICE = {'兩邊都好，維持':'維持；可當同型隊友的榜樣。','比賽好於練習':'比賽已經用得出來，先不改。','比賽資料少，先看練習':'比賽球還太少，先看練習的變化。','練習打得出、比賽用不出':'教練：看時機、選球點；適合 Live BP。','練習與比賽都偏低':'教練：看揮棒軌跡、擊球點。'};
+// v6 deck p27: practice strength, and the one gap to close if moving to the other type (target = that type's median;
+// 長打 = 正投 per 45 balls, 接觸 = 拋打 per 30 balls; under 1 ball = 已接近)
+const NRX = {1: ['拉打平飛多', '本型', '拋打中打平飛 +2'], 2: ['拉打平飛多', '本型', '拋打中打平飛 +5'], 3: ['推打平飛多', '本型', '拋打資料少'], 4: ['拉打平飛多', '目標打者 1，見個案', '拋打中打平飛 +5'],
+  5: ['推打平飛多', '扎實拉打平飛 +4', '本型'], 6: ['中打平飛多', '已接近', '本型'], 7: ['中打平飛多', '扎實拉打滾地 −2', '本型'], 8: ['推打平飛多', '扎實拉打平飛 +6', '本型'], 9: ['兩邊都偏低', '先看揮棒', '先看揮棒'],
+  10: ['推打平飛多', '扎實拉打平飛 +4', '拋打推打高飛 −1'], 11: ['中打平飛多', '扎實拉打平飛 +2', '拋打中打平飛 +4'], 12: ['推打平飛多', '扎實拉打平飛 +7', '已接近'], 13: ['拉打平飛多', '已接近', '拋打推打高飛 −2'], 14: ['兩邊都偏低', '先看揮棒', '先看揮棒']};
+const LOW = n => NRX[n][0] === '兩邊都偏低';
+const gapHTML = (n, compact) => { const [st, toP, toC] = NRX[n], cell = (k, v) => `<span class="gp ${v === '本型' ? 'own' : /先看揮棒/.test(v) ? 'low' : ''}"><small>${k}</small>${v === '本型' ? '目前就是這一型' : esc(v)}</span>`;
+  return `<div class="gps">${cell('想走長打', toP)}${cell('想走接觸', toC)}</div>`; };
 const MED = {'拉打':[.221,.143],'推打':[.097,.061]};
 const ADV = [
  ['打者 1',13,1.871,5.8,1.3,'不明顯','不明顯'],['打者 2',8,.958,51.8,36.3,'選球受益','接觸受益'],['打者 3',8,.710,-13.2,18.6,'過頭（傾向）','接觸（傾向）'],
@@ -646,9 +655,6 @@ const typeOf = t => TYPES.find(T => T.t === t);
 // ---------- shared HTML pieces ----------
 const bars = (rows, max, thr) => rows.map(([t, v, lbl, hot, sub]) => { const w = Math.max(0, v) / max * 100; return `<div class="bar"><span>${t}${sub ? `<small>${sub}</small>` : ''}</span>
   <div class="r">${thr != null ? `<span class="thr" style="left:${thr / max * 100}%"></span>` : ''}<i class="${hot ? 'o' : ''}" style="width:${w}%"></i><em style="left:calc(${w}% + 6px)">${lbl}</em></div></div>`; }).join('');
-const dumb = a => { const [f, p, g] = RX[a], med = MED[f], X = v => Math.min(v, .36) / .36 * 100, lo = Math.min(p, g), hi = Math.max(p, g);
-  return `<div class="trk" role="img" aria-label="${esc(f)}優質：練習 ${pct(p)}，比賽 ${pct(g)}"><span class="med" style="left:${X(med[0])}%"></span><span class="seg2" style="left:${X(lo)}%;width:${X(hi) - X(lo)}%"></span><span class="pt p" style="left:${X(p)}%"></span><span class="pt g" style="left:${X(g)}%"></span></div>`; };
-const HOT = ['練習打得出、比賽用不出', '練習與比賽都偏低'];
 const segBind = (el, fn) => el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; for (const x of el.querySelectorAll('button')) x.setAttribute('aria-pressed', x === b); fn(b.dataset); });
 const advCls = c => /受益|過頭$/.test(c) && !/傾向/.test(c) ? 'pos' : '';
 const sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '%';
@@ -678,10 +684,9 @@ function drawAdv(tb) {
     <td class="${advCls(r[5])}">${esc(r[5])}</td><td class="${advCls(r[6])}">${esc(r[6])}</td></tr>`).join('')}</tbody>`;
 }
 function drawRx(el, t) {
-  el.innerHTML = MAP.filter(m => !t || m.t === t).map(m => { const [f, p, g, d] = RX[m.a];
-    return `<div class="rx"><span><a href="#batter-${m.i}">${esc(m.a)}</a>${m.A ? '＊' : ''}<small>${esc(m.t)}</small></span>${dumb(m.a)}
-      <span class="d ${HOT.includes(d) ? 'hot' : ''}">${esc(d)}<small>${esc(f)}優質 練 ${pct(p)}・賽 ${pct(g)}</small></span></div>`; }).join('')
-    + '<p class="note">刻度 0–36%。少於 10 球標為資料少。＊為簡報中的球員 A。</p>';
+  el.innerHTML = MAP.filter(m => !t || m.t === t).map(m => `<div class="nrx"><span><a href="#batter-${m.i}">${esc(m.a)}</a>${m.A ? '（A）' : m.B ? '（B）' : ''}<small>${esc(m.t)}・${m.s.toFixed(2)}</small></span>
+    <span class="st">${esc(NRX[m.i][0])}<small>練習長處</small></span>${gapHTML(m.i)}</div>`).join('')
+    + '<p class="note">目標＝那一型的中位數；長打看正投每 45 球的三個訊號，接觸看拋打每 30 球的兩個訊號；差不到 1 顆記為已接近。2 位（打者 9、14）練習和比賽都偏低，先由教練看揮棒，再談換型。</p>';
 }
 const lg = p => Math.log(p / (1 - p));
 function drawLogit() {
@@ -727,7 +732,7 @@ let hi = () => {};
 const CH = [...document.querySelectorAll('template[id^=ch-]')];
 $('chs').insertAdjacentHTML('beforeend', CH.map((t, i) => `<a href="#ch-${i + 1}" title="${esc(t.dataset.t)}">${esc(t.dataset.s)}</a>`).join(''));
 function batterPages(n) {
-  const m = MAP[n - 1], T = typeOf(m.t), [f, p, g, d] = RX[m.a], v = ADV[n - 1], med = MED[f];
+  const m = MAP[n - 1], T = typeOf(m.t), v = ADV[n - 1];
   const lvl = m.lv > .5 ? '在全隊前段' : m.lv < -.5 ? '還在進步' : '在中段', sty = m.st > .5 ? '偏長打' : m.st < -.5 ? '偏接觸' : '長打和接觸差不多';
   const pages = [`<section><div class="grid g2"><div>
       <h3>${esc(m.t)}</h3><p class="lede">打法${sty}；整體水準${lvl}。</p>
@@ -735,9 +740,8 @@ function batterPages(n) {
       <p style="margin-top:16px">同型隊友：${members(T).filter(x => x !== m).map(x => `<a href="#batter-${x.i}">打者 ${x.i}</a>`).join('、')}</p>
       <a class="chip" href="#type-${T.id}">看${esc(m.t)}的練習訊號 →</a></div>
     <div class="panel"><h4>這一型要追的球</h4><p>${esc(T.goal)}</p><p class="note" style="margin-top:0">${esc(T.ref)}</p><h4 style="margin-top:14px">型態是起點</h4><p style="margin:0">教練可以改寫方向：如果看到長打天分，目標就能改成長打偏向，處方跟著換。</p></div></div></section>`,
-   `<section><h3>練習處方：${esc(d)}</h3><p class="lede">看「${esc(f)}優質」：扎實＋平飛＋${esc(f)}方向。</p>
-      ${dumb(m.a)}<div class="lg"><span><i style="background:#fff;border:3px solid var(--ink)"></i>正投練習 ${pct(p)}（隊上中位數 ${pct(med[0])}）</span><span><i style="background:var(--or)"></i>比賽 ${pct(g)}（隊上中位數 ${pct(med[1])}）</span></div>
-      <p class="punch">${esc(ADVICE[d])}</p><p class="note">練習為正投，比賽為有落點的場內球；整季 17 場。系統列出該練什麼、現在做到多少，怎麼練交給教練。</p></section>`,
+   `<section><h3>練習處方：${LOW(n) ? '練習和比賽都偏低，先看揮棒' : '定位，和想換型要補什麼'}</h3><p class="lede">練習長處：${esc(NRX[n][0])}。</p>
+      ${gapHTML(n)}<p class="note">目標＝那一型的中位數；長打看正投每 45 球，接觸看拋打每 30 球；差不到 1 顆記為已接近。系統給定位和差距；要不要換型、怎麼練，由教練和球員決定。</p></section>`,
    `<section><h3>比賽時的攻擊參考</h3><div class="grid g3">
       <div class="key"><span class="big">${ops(v[2])}</span><b>OPS</b><span class="note" style="margin:0">出賽 ${v[1]} 場</span></div>
       <div class="key"><span class="big">${sgn(v[3])}</span><b>對手好球率 −10pp 時的 OPS 變化</b><span class="note ${advCls(v[5])}" style="margin:0">選球面：${esc(v[5])}</span></div>
@@ -843,12 +847,12 @@ function drawMap(svg) {
   // pins
   for (const p of pts) {
     const m = p.m, fill = m.t === '長打偏向' ? OR : m.t === '接觸偏向' ? INK : '#fff', txt = m.t === '均衡' ? INK : '#fff', dim = focusT && focusT !== m.t;
-    s += `<g class="pin" tabindex="0" role="button" data-i="${m.i}" aria-label="${esc(m.a)}，${esc(m.t)}，${esc(RX[m.a][3])}" opacity="${dim ? .3 : 1}">
+    s += `<g class="pin" tabindex="0" role="button" data-i="${m.i}" aria-label="${esc(m.a)}，${esc(m.t)}" opacity="${dim ? .3 : 1}">
       ${Math.hypot(p.x - p.x0, p.y - p.y0) > 4 ? `<line x1="${p.x0}" y1="${p.y0}" x2="${p.x}" y2="${p.y}" stroke="${INK}" stroke-width="1"/><circle cx="${p.x0}" cy="${p.y0}" r="2.5" fill="${INK}"/>` : ''}
       ${m.A ? `<circle class="ring" cx="${p.x}" cy="${p.y}" r="16"/>` : ''}
       <circle class="c" cx="${p.x}" cy="${p.y}" r="${R}" fill="${fill}" stroke="${m.t === '均衡' ? INK : '#fff'}" stroke-width="2"/>
       <text x="${p.x}" y="${p.y + 5}" text-anchor="middle" font-size="${R - 2}" font-weight="700" font-family="Lexend" fill="${txt}" pointer-events="none">${m.i}</text>
-      <title>${esc(m.a)}・${esc(m.t)}・${esc(RX[m.a][3])}</title></g>`;
+      <title>${esc(m.a)}・${esc(m.t)}・練習長處：${esc(NRX[m.i][0])}</title></g>`;
   }
   svg.innerHTML = s;
 }
@@ -1019,7 +1023,11 @@ function zoom(id, n) {
   const fx = pin ? pin[0] / 1920 : cx, fy = pin ? pin[1] / 960 : id ? (BANDS[id][0] + BANDS[id][1]) / 2 / 960 : .5;
   const x = Math.max(0, Math.min(W - st.clientWidth, fx * W - st.clientWidth / 2)), y = id ? Math.max(0, Math.min(H - st.clientHeight, fy * H - st.clientHeight / 2)) : 0;
   cfx = fx; cfy = id ? fy : .5;
-  if (zs === zs0) { glide(st, x, y, 600); }
+  if (zs === zs0) {   // same zoom level: jump there, and draw the pan as a slide of the picture
+    const ox = st.scrollLeft, oy = st.scrollTop; place();
+    const dx = st.scrollLeft - ox, dy = st.scrollTop - oy;
+    if ((dx || dy) && w.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) w.animate([{transform: `translate(${dx}px,${dy}px)`}, {transform: 'translate(0,0)'}], {duration: 650, easing: 'cubic-bezier(.3,.1,.2,1)'});
+  }
   else {
     place();
     if (w.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -1045,7 +1053,7 @@ const panel = $('panel');
 panel.addEventListener('click', e => { const b = e.target.closest('#chips button'); if (b) location.hash = 'batter-' + b.dataset.i; });
 function introPanel() {
   panel.innerHTML = `<h1>乙流補完計畫</h1><div class="sub">殘酷資源下的訓練綱領｜成大一般組棒球隊數據系統</div>
-    <p class="pitch">乙組常常只有一位教練，顧不到十幾位打者。我們用每天記得到的逐球紀錄，幫教練看出<b>每一位打者</b>是哪一型、卡在哪裡、該練什麼。</p>
+    <p class="pitch">乙組常常只有一位教練，顧不到十幾位打者。我們用每天記得到的逐球紀錄，幫教練看出<b>每一位打者</b>是哪一型、強在哪、想換型要補什麼。</p>
     <p class="note">主視覺裡的山是一整季的逐球紀錄，三列是三種打法。點任一列，會聚焦到那一型。</p>
     ${chipsHTML(0, '或直接選一位打者（A、B 是簡報裡的兩個案例）')}
     <div class="value"><div><b>低成本</b><span>不用 Rapsodo，每天練球、比賽就記得到</span></div><div><b>一份資料三用</b><span>訓練、直播行銷、球員卡遊戲</span></div><div><b>已在試行</b><span>成大一般組實際練球與比賽</span></div></div>
@@ -1066,14 +1074,13 @@ function typePanel(T) {
   panel.scrollTop = 0;
 }
 function batterPanel(n) {
-  const m = MAP[n - 1], T = typeOf(m.t), [f, p, g, d] = RX[m.a], v = ADV[n - 1], med = MED[f];
+  const m = MAP[n - 1], T = typeOf(m.t), v = ADV[n - 1];
   panel.innerHTML = `<div class="crumb"><button data-back>← 全景</button><a href="#type-${T.id}">${esc(T.t)}</a></div>
     <p class="note" style="margin:0 0 6px">這是教練在系統裡看到的一張球員卡</p>
     <article id="card"><div class="hd ${T.c}"><h2>${esc(m.a)}${m.A ? '（球員 A）' : m.B ? '（球員 B）' : ''}<small>${esc(T.d)}</small></h2><span class="tag" style="color:${T.c === 'l' ? OR : T.c === 'b' ? '#6b6b6b' : INK}">${esc(m.t)}</span></div>
-    <div class="row"><b>卡在哪裡</b><p class="v ${HOT.includes(d) ? 'o' : ''}">${esc(d)}</p>
-      ${[['練習', p, med[0], ''], ['比賽', g, med[1], 'o']].map(([k, x, md, c]) => `<div class="cmp"><span>${k}</span><div class="r"><i class="${c}" style="width:${Math.min(x, .36) / .36 * 100}%"></i><s style="left:${md / .36 * 100}%"></s></div><span><b>${pct(x)}</b> <small>隊上 ${pct(md)}，${x >= md ? '高於' : '低於'}</small></span></div>`).join('')}
-      <p class="note">比的是${esc(f)}優質擊球（扎實、平飛、${esc(f)}方向）占幾成；虛線是隊上中位數。</p></div>
-    <div class="row"><b>該練什麼</b><p class="v">${esc(m.t === '均衡' ? `他較弱的一項是${f}，先追扎實${f}平飛。` : T.goal)}</p><p class="note" style="margin-top:4px">${esc(T.ref)}</p><p style="margin-top:8px">${esc(ADVICE[d])}</p></div>
+    <div class="row"><b>練習長處</b><p class="v ${LOW(n) ? 'o' : ''}">${LOW(n) ? '練習和比賽都偏低：先由教練看揮棒，再談換型' : esc(NRX[n][0])}</p></div>
+    <div class="row"><b>想換型要補什麼</b>${gapHTML(n)}<p class="note">目標＝那一型的中位數；長打看正投每 45 球，接觸看拋打每 30 球。</p></div>
+    <div class="row"><b>這一型要追的球</b><p class="v">${esc(m.t === '均衡' ? '均衡型目前沒有可靠的練習訊號；想換型，就看上面那一項。' : T.goal)}</p>${m.t === '均衡' ? '' : `<p class="note" style="margin-top:4px">${esc(T.ref)}</p>`}</div>
     ${CASE[n] ? `<div class="row"><b>練習單（示意）</b>${caseHTML(n).replace('<div class="case">', '<div class="case" style="padding:0;margin:0">')}</div>` : ''}
     <div class="row"><b>比賽時</b><p>${esc(EYE[v[5]] || v[5])}；${esc(SWG[v[6]] || v[6])}。</p></div>
     <div class="row"><b>有幾成把握</b><p><span class="v">${Math.round(m.s * 100)}%</span>　重抽 500 次，他有這麼多次被分在${esc(m.t)}。型態只是起點，教練可以改方向。</p></div>
