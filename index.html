@@ -33,9 +33,10 @@ html,body{overflow:hidden}
 #spots{position:absolute;inset:0}
 #spots button{position:absolute;border:0;background:transparent;cursor:pointer;padding:0;border-radius:6px}
 #spots .band{border-top:1px dashed transparent;border-bottom:1px dashed transparent}
-#spots .band:hover,#spots .band:focus-visible,#spots .band.on{background:rgba(241,90,36,.10);border-color:rgba(241,90,36,.7);outline:none}
+#spots .band:focus-visible,#spots .band.on{background:rgba(241,90,36,.10);border-color:rgba(241,90,36,.7);outline:none}
 #spots .band span{position:absolute;left:.6%;top:50%;transform:translateY(-50%);background:var(--or);color:#fff;font-size:13px;font-weight:700;padding:2px 10px;border-radius:12px;opacity:0;transition:opacity .2s;white-space:nowrap}
-#spots .band:hover span,#spots .band:focus-visible span{opacity:1}
+#spots .band:focus-visible span{opacity:1}
+@media(hover:hover){#spots .band:hover{background:rgba(241,90,36,.10);border-color:rgba(241,90,36,.7)}#spots .band:hover span{opacity:1}}
 #app.zoomed #spots .band span{opacity:0!important}
 #spots .lab:hover,#spots .lab:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 #hud{position:absolute;left:16px;right:16px;bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;pointer-events:none}
@@ -96,7 +97,7 @@ html,body{overflow:hidden}
 .tmap .pin:focus,.tmap .isl:focus{outline:none}
 @keyframes ring{0%{r:16;opacity:.9}100%{r:34;opacity:0}}
 .tmap .ring{fill:none;stroke:var(--or);stroke-width:3;animation:ring 1.8s ease-out infinite}
-@media(max-width:860px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}#stage{min-height:0}#world{max-height:none}#panel{box-shadow:0 -8px 30px rgba(0,0,0,.35)}#hint{display:none}#reset{display:none}}
+@media(max-width:860px){#stage{height:56vh;display:block;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}#world{width:auto;height:100%;aspect-ratio:2/1}#hint{display:inline-block!important;font-size:13px}#hud{position:fixed;left:10px;right:10px;bottom:auto;top:calc(56vh - 44px)}#app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}#stage{min-height:0}#world{max-height:none}#panel{box-shadow:0 -8px 30px rgba(0,0,0,.35)}#hint{display:none}#reset{display:none}}
 @media(prefers-reduced-motion:reduce){#world{transition:none}#world img{clip-path:none}#app.in #world img,#app.in #world .fog{animation:none}#world .fog{display:none}#loader{transition:none}.tmap .ring{animation:none;opacity:0}}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--or);outline-offset:2px}
 
@@ -768,13 +769,16 @@ const LABS = [['contact', 1050, 218, 245, 52], ['power', 1330, 218, 370, 52], ['
 $('spots').innerHTML = TYPES.map(T => { const [a, b] = BANDS[T.id]; return `<button class="band" data-id="${T.id}" style="left:3%;width:94%;top:${a / 9.6}%;height:${(b - a) / 9.6}%" aria-label="${T.t}：放大看這一型"><span>${T.t}・點我放大</span></button>`; }).join('')
   + LABS.map(([id, x, y, w, h]) => `<button class="lab" data-id="${id}" style="left:${x / 19.2}%;top:${y / 9.6}%;width:${w / 19.2}%;height:${h / 9.6}%" aria-label="${byId(id).t}"></button>`).join('');
 $('spots').addEventListener('click', e => { const b = e.target.closest('button'); if (b) location.hash = 'type-' + b.dataset.id; });
+const narrow = () => matchMedia('(max-width: 860px)').matches;
 function zoom(id) {
   const w = $('world');
   for (const b of $('spots').querySelectorAll('.band')) b.classList.toggle('on', b.dataset.id === id);
-  $('reset').hidden = !id; $('hint').hidden = !!id; $('app').classList.toggle('zoomed', !!id);
+  $('reset').hidden = !id; $("hint").hidden = !!id && !narrow(); $('app').classList.toggle('zoomed', !!id);
   if (!id) { w.style.transform = ''; return; }
+  if (narrow()) return;   // on phones the picture is already big and scrolls sideways; the row just lights up
   const [a, b] = BANDS[id]; w.style.transformOrigin = `50% ${(a + b) / 2 / 9.6}%`; w.style.transform = 'scale(1.85)';
 }
+if (narrow()) { $('hint').textContent = '← 左右滑動看整季・點一列看那一型 →'; requestAnimationFrame(() => { const st = $('stage'); st.scrollLeft = (st.scrollWidth - st.clientWidth) * .62; }); }
 $('reset').addEventListener('click', () => { history.replaceState(null, '', location.pathname + location.search); route(); });
 
 const chipsHTML = (sel, label) => `<div class="pick"><span>${label}</span><div id="chips" role="group" aria-label="選打者">${MAP.map(m => `<button data-i="${m.i}" class="${m.t === '長打偏向' ? 'l' : m.t === '接觸偏向' ? 'c' : ''}" aria-pressed="${m.i === sel}" aria-label="${esc(m.a)}，${esc(m.t)}" title="${esc(m.a)}・${esc(m.t)}">${m.i}${m.A ? '*' : ''}</button>`).join('')}</div></div>`;
@@ -783,7 +787,7 @@ panel.addEventListener('click', e => { const b = e.target.closest('#chips button
 function introPanel() {
   panel.innerHTML = `<h1>乙流補完計畫</h1><div class="sub">殘酷資源下的訓練綱領｜成大一般組棒球隊數據系統</div>
     <p class="pitch">乙組常常只有一位教練，顧不到十幾位打者。我們用每天記得到的逐球紀錄，幫教練看出<b>每一位打者</b>是哪一型、卡在哪裡、該練什麼。</p>
-    <p class="note">左邊的山是一整季的逐球紀錄，三列是三種打法。點任一列，會放大到那一型。</p>
+    <p class="note">主視覺裡的山是一整季的逐球紀錄，三列是三種打法。點任一列，會聚焦到那一型。</p>
     ${chipsHTML(0, '或直接選一位打者（＊是球員 A）')}
     <div class="value"><div><b>低成本</b><span>不用 Rapsodo，每天練球、比賽就記得到</span></div><div><b>一份資料三用</b><span>訓練、直播行銷、球員卡遊戲</span></div><div><b>已在試行</b><span>成大一般組實際練球與比賽</span></div></div>
     <a class="go" href="#ch-1">從頭看提案 →</a>
