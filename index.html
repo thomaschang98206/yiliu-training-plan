@@ -35,7 +35,7 @@ html,body{overflow:hidden}
 #spots button{position:absolute;border:0;background:transparent;cursor:pointer;padding:0;border-radius:6px}
 #spots .band{border-top:1px dashed transparent;border-bottom:1px dashed transparent}
 #spots .band:focus-visible{background:rgba(241,90,36,.10);border-color:rgba(241,90,36,.7);outline:none}
-#spots .band.on{z-index:2;border:2px solid var(--or);background:rgba(241,90,36,.06);box-shadow:0 0 0 300vmax rgba(8,8,8,.58);animation:pick .7s ease-out both;overflow:hidden}
+#spots .band.on{z-index:2;border:2px solid var(--or);background:rgba(241,90,36,.06);box-shadow:0 0 0 300vmax rgba(8,8,8,.45);animation:pick .7s ease-out both;overflow:hidden}
 #spots .band.on::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(241,90,36,0),rgba(241,90,36,.42),rgba(255,220,200,.5),rgba(241,90,36,.42),rgba(241,90,36,0)) no-repeat;background-size:22% 100%;animation:sweep 2.2s .5s ease-in-out both}
 #spots .band.on::before{content:"";position:absolute;inset:-2px;border:2px solid var(--or);border-radius:6px;animation:glow 1.6s 1.2s ease-in-out infinite alternate}
 @keyframes pick{from{box-shadow:0 0 0 300vmax rgba(8,8,8,0);border-color:transparent}}
@@ -991,7 +991,12 @@ const glide = (el, x, y, ms = 700) => {   // a short eased scroll that does not 
   const step = () => { const k = q ? 1 : Math.min(1, (performance.now() - t0) / ms), e = 1 - (1 - k) ** 3; el.scrollLeft = x0 + (x - x0) * e; el.scrollTop = y0 + (y - y0) * e; if (k < 1) setTimeout(step, 16); };
   step();
 };
-let zs0 = 1;
+let zs0 = 1, cfx = .5, cfy = .5, lock = false;
+// keep looking at the same spot whenever the picture box changes size (phone panel scroll shrinks or grows it, rotation, resize)
+const stg = $('stage');
+const place = () => { lock = true; stg.scrollLeft = cfx * stg.scrollWidth - stg.clientWidth / 2; stg.scrollTop = cfy * stg.scrollHeight - stg.clientHeight / 2; requestAnimationFrame(() => requestAnimationFrame(() => lock = false)); };
+stg.addEventListener('scroll', () => { if (lock) return; cfx = (stg.scrollLeft + stg.clientWidth / 2) / stg.scrollWidth; cfy = (stg.scrollTop + stg.clientHeight / 2) / stg.scrollHeight; }, {passive: true});
+const placeRO = new ResizeObserver(() => { if ($('app').classList.contains('zoomed')) place(); }); placeRO.observe(stg);
 function zoom(id, n) {
   const st = $('stage'), cx = (st.scrollLeft + st.clientWidth / 2) / st.scrollWidth, pin = n ? PINS[n] : null;
   for (const b of $('spots').querySelectorAll('.band')) b.classList.toggle('on', b.dataset.id === id);
@@ -1013,9 +1018,10 @@ function zoom(id, n) {
   const H = w.clientHeight, W = w.clientWidth;
   const fx = pin ? pin[0] / 1920 : cx, fy = pin ? pin[1] / 960 : id ? (BANDS[id][0] + BANDS[id][1]) / 2 / 960 : .5;
   const x = Math.max(0, Math.min(W - st.clientWidth, fx * W - st.clientWidth / 2)), y = id ? Math.max(0, Math.min(H - st.clientHeight, fy * H - st.clientHeight / 2)) : 0;
+  cfx = fx; cfy = id ? fy : .5;
   if (zs === zs0) { glide(st, x, y, 600); }
   else {
-    st.scrollLeft = x; st.scrollTop = y;
+    place();
     if (w.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const k = zs0 / zs, ox = fx * W, oy = fy * H;
       w.animate([{transformOrigin: `${ox}px ${oy}px`, transform: `scale(${k})`}, {transformOrigin: `${ox}px ${oy}px`, transform: 'scale(1)'}], {duration: 800, easing: 'cubic-bezier(.3,.1,.2,1)'});
