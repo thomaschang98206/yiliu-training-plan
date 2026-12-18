@@ -42,7 +42,44 @@ html,body{overflow:hidden}
 @keyframes sweep{from{background-position:-25% 0}to{background-position:125% 0}}
 @keyframes glow{from{opacity:.2}to{opacity:1}}
 #world{transition:height .8s cubic-bezier(.3,.1,.2,1)}
-#app.zoomed #world{height:175%}
+#app.zoomed #world{height:var(--zs,175%)}
+#lift{position:absolute;z-index:3;pointer-events:none;opacity:0;background-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 58%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 58%,transparent 100%);transition:opacity .5s,transform .9s cubic-bezier(.3,1.4,.5,1),filter .9s}
+#lift.on{opacity:1;transform:translateY(-3%) scale(1.1);filter:brightness(1.5) contrast(1.1)}
+.dg{background:var(--pale);padding:14px 16px 12px;margin-top:10px}
+.dgsvg{width:100%;height:340px;display:block;background:#fff;margin-top:10px;overflow:visible}
+.dgsvg .nd{transition:transform .9s cubic-bezier(.3,.1,.2,1)}
+.dgsvg .eg{transition:opacity .6s}
+.dgctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;font-size:14px}
+.dgctl button,.dgbar button{min-height:40px}
+.dgctl .qb{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:8px;align-items:center;width:100%;font-size:14px}
+.dgctl .qb i{display:block;height:14px;background:#cfcfcf;transition:width .6s}
+.dgctl .qb.on i{background:var(--or)}
+.dgtxt{margin:10px 0 0;font-size:15px;min-height:3.2em}
+.dgbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dgbar .gen{font-size:18px;margin-right:6px}
+.gapop{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.garow{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:10px;align-items:center;background:#fff;padding:7px 10px;transition:opacity .5s,background .3s}
+.garow.out{opacity:.25}
+.garow.kid{background:#fff6f2}
+.garow .gs{display:flex;flex-wrap:wrap;gap:5px}
+.garow .gn{font-size:13px;padding:3px 9px;border-radius:12px;border:1.5px solid #bbb;background:#fafafa;white-space:nowrap}
+.garow .gn.p{border-color:var(--ink)}
+.garow .gn.x{border-color:var(--or);border-style:dashed}
+.garow .gn.m{background:var(--or);border-color:var(--or);color:#fff}
+.garow .fb{height:12px;background:#eee;position:relative}
+.garow .fb i{position:absolute;inset:0 auto 0 0;background:var(--ink);transition:width .5s}
+.garow.best .fb i{background:var(--or)}
+.garow.win{outline:2px solid var(--or)}
+#pins{position:absolute;inset:0;pointer-events:none;z-index:4}
+#pins .pd{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--or);box-shadow:0 0 0 3px #fff;opacity:0;transform:scale(0);transition:opacity .3s,transform .5s cubic-bezier(.3,1.6,.5,1)}
+#pins .pd.on{opacity:1;transform:scale(1)}
+#pins .pd.on::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--or);animation:pdring 1.6s ease-out infinite}
+#pins .pd b{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);background:var(--or);color:#fff;font:700 13px "Noto Sans TC",sans-serif;padding:2px 9px;border-radius:11px;white-space:nowrap}
+@keyframes pdring{0%{transform:scale(1);opacity:.9}100%{transform:scale(3.2);opacity:0}}
+#stage{transition:height .45s ease}
+@media(max-width:860px){#app.mini #stage{height:30vh}#app.mini #hud{top:calc(30vh - 44px)}#app.mini #hint{display:none!important}}
+@media(prefers-reduced-motion:reduce){.dgsvg .nd,.garow,.garow .fb i,#stage{transition:none}#pins .pd.on::after{animation:none}}
+
 @media(prefers-reduced-motion:reduce){#spots .band.on,#spots .band.on::after,#spots .band.on::before{animation:none}#world{transition:none}}
 #spots .band span{position:absolute;left:.6%;top:50%;transform:translateY(-50%);background:var(--or);color:#fff;font-size:13px;font-weight:700;padding:2px 10px;border-radius:12px;opacity:0;transition:opacity .2s;white-space:nowrap}
 #spots .band:focus-visible span{opacity:1}
@@ -230,7 +267,7 @@ input[type=range].in{width:100%;accent-color:var(--or);height:44px}
     <div id="world">
       <img id="kv" alt="主視覺：一整季的逐球紀錄堆成山，比賽打得越多，霧就越散。山分成長打偏向、接觸偏向、均衡三列，橫軸是 8/30 到 11/30。">
       <div class="fog"></div>
-      <div id="spots"></div>
+      <div id="spots"></div><div id="lift" aria-hidden="true"></div><div id="pins"></div>
     </div>
     <div id="hud">
       <button id="reset" hidden>← 回到全景</button>
@@ -384,23 +421,28 @@ input[type=range].in{width:100%;accent-color:var(--or);height:44px}
 </section>
 <section>
   <h3>② 最大模組度：是哪一型</h3>
-  <div class="steps">
-    <div><b>扣掉水準</b><span>每人先減掉自己的整體水準，只比打法（剖面形狀）</span></div>
-    <div><b>建相似網路</b><span>每人只連最像的 3～5 位，讓結構由資料決定</span></div>
-    <div class="hot"><b>最大化 Q</b><span>Q＝群內實際連線 − 隨機亂連的期望；取 Q 最大的分法，群數自動決定</span></div>
-    <div><b>共識重抽</b><span>重抽打者 500 次，兩人同群的比例＝同群機率；≥ .75 才算一型</span></div>
+  <div class="dg" data-mod>
+    <div class="seg dgsteps" role="group" aria-label="最大模組度的步驟"><button data-s="0" aria-pressed="true">① 扣掉水準</button><button data-s="1" aria-pressed="false">② 建相似網路</button><button data-s="2" aria-pressed="false">③ 最大化 Q</button><button data-s="3" aria-pressed="false">④ 共識重抽</button></div>
+    <svg class="dgsvg" role="img" aria-label="14 位打者的分群示意"></svg>
+    <div class="dgctl"></div>
+    <p class="dgtxt"></p>
   </div>
-  <p class="punch">「成果」章的型態地圖，就是這一步分出來的。</p>
+  <p class="note">圖用 14 位打者的匿名型態值畫，號碼是打者 1～14。按上面的步驟一步步看。</p>
 </section>
 <section>
   <h3>③ 遺傳演算法：該練什麼</h3>
+  <div class="dg" data-ga>
+    <div class="dgbar"><b class="gen n">第 0 代</b><button data-a="step" class="chip go">跑一代</button><button data-a="auto" class="chip">自動跑到找到為止</button><button data-a="reset" class="chip">重來</button></div>
+    <p class="dgtxt"></p>
+    <div class="gapop"></div>
+  </div>
+  <p class="note">示意：這裡的分數用「跟長打偏向最後找到的公式有多像」代替，只為了看清楚選擇、基因配對、突變怎麼一代代逼近。實際的分數是把握度，也就是 P（這一型平均 &gt; 其他人），拿掉任一人取最差，每多一個條件再扣 0.02。</p>
   <div class="steps">
-    <div><b>染色體＝公式</b><span>一條染色體是一個候選練習公式，例如「＋扎實拉打平飛 −推打高飛」</span></div>
-    <div class="hot"><b>適應度＝把握度</b><span>P（這一型平均 &gt; 其他人）；差距大、組內一致才高（Welch t）</span></div>
+    <div><b>染色體＝公式</b><span>一條染色體是一個候選練習公式，1～3 個帶正負號的條件</span></div>
+    <div class="hot"><b>適應度＝把握度</b><span>差距大、組內一致，把握度才高（Welch t）</span></div>
     <div><b>選擇・基因配對・突變</b><span>在上千種組合裡搜尋；每多一個條件扣 0.02，避免過度配適</span></div>
     <div><b>穩健檢查</b><span>拿掉任一人取最差（jackknife），再用練習次數分半驗證</span></div>
   </div>
-  <p class="note">基因＝情境×方向×軌跡×品質；每個條件的比例先收縮、再 logit。</p>
 </section>
 </template>
 
@@ -640,6 +682,8 @@ function initPages(root) {
   for (const el of root.querySelectorAll('[data-bars]')) el.innerHTML = FILL[el.dataset.bars](0);
   for (const el of root.querySelectorAll('[data-hitseg]')) segBind(el, d => { root.querySelector('[data-bars=hit]').innerHTML = FILL.hit(+d.k); });
   for (const el of root.querySelectorAll('[data-map]')) mapRO.observe(el);
+  for (const el of root.querySelectorAll('[data-mod]')) initMod(el);
+  for (const el of root.querySelectorAll('[data-ga]')) initGA(el);
   for (const el of root.querySelectorAll('[data-types]')) el.innerHTML = TYPES.map(typeCard).join('');
   for (const el of root.querySelectorAll('[data-sigs]')) el.innerHTML = TYPES.map(T => `<div class="type ${T.c}"><h4><a href="#type-${T.id}">${T.t}</a></h4><p class="note" style="margin:0 0 8px">同群機率 ${T.p.toFixed(2)}</p>${sigList(T)}<p class="note">${T.note}</p></div>`).join('');
   for (const el of root.querySelectorAll('[data-adv]')) { drawAdv(el); el.addEventListener('click', e => { const b = e.target.closest('th button'); if (!b) return; const i = +b.dataset.i; advSort = [i, advSort[0] === i ? -advSort[1] : (i ? -1 : 1)]; drawAdv(el); }); }
@@ -717,7 +761,7 @@ function route() {
   else if ((m = h.match(/^book-type-(\w+)$/)) && byId(m[1])) { const k = TYPES.indexOf(byId(m[1])), nx = TYPES[(k + 1) % 3], pv = TYPES[(k + 2) % 3]; open({...typePages(byId(m[1])), prev: `book-type-${pv.id}`, next: `book-type-${nx.id}`, prevLabel: pv.t, nextLabel: nx.t}); }
   else {
     book.classList.remove('on'); for (const a of document.querySelectorAll('#chs a')) a.classList.remove('on');
-    if ((m = h.match(/^batter-(\d+)$/)) && MAP[m[1] - 1]) { const n = +m[1]; zoom(typeOf(MAP[n - 1].t).id); batterPanel(n); }
+    if ((m = h.match(/^batter-(\d+)$/)) && MAP[m[1] - 1]) { const n = +m[1]; zoom(typeOf(MAP[n - 1].t).id, n); batterPanel(n); }
     else if ((m = h.match(/^type-(\w+)$/)) && byId(m[1])) { zoom(m[1]); typePanel(byId(m[1])); }
     else { zoom(null); introPanel(); }
   }
@@ -787,12 +831,130 @@ const act = e => { const p = e.target.closest('.tmap .pin'), i = e.target.closes
 pagesEl.addEventListener('click', act);
 pagesEl.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.tmap')) { e.preventDefault(); act(e); } });
 
+// ---------- method diagrams: modularity and the genetic algorithm ----------
+const ST_ = MAP.map(m => m.st);
+const knn = k => {   // similarity network on the style axis only: each batter links to the k most alike
+  const n = 14, ds = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) ds.push(Math.abs(ST_[i] - ST_[j]));
+  ds.sort((a, b) => a - b); const med = ds[ds.length >> 1], W = [...Array(n)].map(() => Array(n).fill(0));
+  for (let i = 0; i < n; i++) [...Array(n).keys()].filter(j => j !== i).sort((a, b) => Math.abs(ST_[i] - ST_[a]) - Math.abs(ST_[i] - ST_[b])).slice(0, k)
+    .forEach(j => { const w = Math.exp(-((Math.abs(ST_[i] - ST_[j]) / med) ** 2)); W[i][j] = W[j][i] = Math.max(W[i][j], w); });
+  return W;
+};
+const modQ = (W, g) => { const n = W.length, kd = W.map(r => r.reduce((a, b) => a + b, 0)), m2 = kd.reduce((a, b) => a + b, 0); let q = 0;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (g[i] === g[j]) q += W[i][j] - kd[i] * kd[j] / m2; return q / m2; };
+const PARTS = {
+  '二群': MAP.map(m => m.t === '長打偏向' ? 0 : 1),
+  '三群（資料選的）': MAP.map(m => TYPES.findIndex(T => T.t === m.t)),
+  '四群': MAP.map(m => m.t === '接觸偏向' && m.st < -1.5 ? 3 : TYPES.findIndex(T => T.t === m.t)),
+  '亂分三群': [2, 0, 1, 1, 0, 2, 2, 1, 0, 1, 0, 2, 1, 0]
+};
+const GCOL = [OR, INK, '#d9d9d9', '#8a8a8a'];
+function drawMod(el) {
+  const svg = el.querySelector('.dgsvg'), W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  const s = +el.dataset.s, k = +(el.dataset.k || 4), part = el.dataset.p || '三群（資料選的）';
+  const sx = v => 30 + (v + 3) / 5.2 * (W - 60), sy = v => 30 + (1.5 - v) / 3 * (H - 70);
+  const order = [...Array(14).keys()].sort((a, b) => ST_[a] - ST_[b]);
+  const lane = i => H / 2 + [-46, 0, 46][order.indexOf(i) % 3];
+  const pos = MAP.map((m, i) => s === 0 && !el.dataset.flat ? [sx(m.st), sy(m.lv)] : [sx(m.st), lane(i)]);
+  const Wg = knn(k);
+  let g = '';
+  if (s === 0) g += `<line x1="30" x2="${W - 30}" y1="${H / 2}" y2="${H / 2}" stroke="#ddd" stroke-dasharray="4 4"/><text x="${W - 30}" y="${H - 8}" font-size="13" fill="#6b6b6b" text-anchor="end">偏長打 →</text><text x="30" y="${H - 8}" font-size="13" fill="#6b6b6b">← 偏接觸</text>`;
+  if (s >= 1) for (let i = 0; i < 14; i++) for (let j = i + 1; j < 14; j++) if (Wg[i][j] > 0) {
+    const [x1, y1] = pos[i], [x2, y2] = pos[j], cy = Math.min(y1, y2) - 18 - Math.abs(x2 - x1) * .18;
+    const same = s >= 2 && PARTS[part][i] === PARTS[part][j];
+    g += `<path class="eg" d="M${x1} ${y1}Q${(x1 + x2) / 2} ${cy} ${x2} ${y2}" fill="none" stroke="${s >= 2 ? (same ? GCOL[PARTS[part][i]] === '#d9d9d9' ? '#aaa' : GCOL[PARTS[part][i]] : '#e3e3e3') : '#9a9a9a'}" stroke-width="${(.6 + Wg[i][j] * 3).toFixed(2)}" opacity="${s >= 2 && !same ? .6 : .85}"/>`;
+  }
+  MAP.forEach((m, i) => {
+    const c = s === 2 ? GCOL[PARTS[part][i]] : s === 3 ? GCOL[TYPES.findIndex(T => T.t === m.t)] : '#fff';
+    const tc = c === INK || c === OR || c === '#8a8a8a' ? '#fff' : INK, p = m.s;
+    g += `<g class="nd" style="transform:translate(${pos[i][0]}px,${pos[i][1]}px)">${s === 3 ? `<circle r="19" fill="none" stroke="#eee" stroke-width="4"/><circle class="ring" r="19" fill="none" stroke="${OR}" stroke-width="4" stroke-dasharray="${(2 * Math.PI * 19 * (el.dataset.run ? p : 0)).toFixed(1)} 200" transform="rotate(-90)" style="transition:stroke-dasharray 1.4s ease-out"/>` : ''}
+      <circle r="13" fill="${c}" stroke="${INK}" stroke-width="1.5"/><text y="4.5" text-anchor="middle" font-size="12" font-weight="700" font-family="Lexend" fill="${tc}">${m.i}</text></g>`;
+  });
+  svg.innerHTML = g;
+  const ctl = el.querySelector('.dgctl'), txt = el.querySelector('.dgtxt');
+  if (s === 0) { ctl.innerHTML = `<button class="chip" data-flat>${el.dataset.flat ? '再看一次扣掉前' : '扣掉水準 →'}</button>`;
+    txt.textContent = el.dataset.flat ? '扣掉之後只剩左右（打法）。打者 1 是全隊水準最高的，打者 4 水準偏低，扣掉水準後兩人靠得很近，所以會分在同一型。' : '一開始每個點的上下是整體水準、左右是打法。如果直接分，會變成「強的一群、弱的一群」。按「扣掉水準」看看。'; }
+  if (s === 1) { ctl.innerHTML = `<span>每人連最像的</span>${[3, 4, 5].map(v => `<button class="chip" data-k="${v}" aria-pressed="${v === k}" style="${v === k ? 'background:var(--ink);color:#fff' : ''}">${v} 位</button>`).join('')}`;
+    txt.textContent = `每位打者只連到打法最像的 ${k} 位，線越粗代表越像。沒有先決定要分幾群，結構由這張網決定。`; }
+  if (s === 2) { const qs = Object.fromEntries(Object.entries(PARTS).map(([n, p]) => [n, modQ(Wg, p)])), mx = Math.max(...Object.values(qs));
+    ctl.innerHTML = Object.keys(PARTS).map(n => `<div class="qb ${n === part ? 'on' : ''}"><button class="chip" data-p="${esc(n)}" style="${n === part ? 'background:var(--ink);color:#fff' : ''}">${esc(n)}</button><i style="width:${Math.max(2, qs[n] / mx * 100)}%"></i></div>`).join('');
+    txt.textContent = `Q＝群內實際連線 − 隨機亂連的期望。橫條是每種切法的 Q（越長越好）。${qs[part] === mx ? '這個切法的 Q 最大，' : '這個切法的 Q 不是最大，'}演算法會一直試到 Q 不能再大，所以群數是資料決定的。`; }
+  if (s === 3) { ctl.innerHTML = `<button class="chip go" data-run>${el.dataset.run ? '再重抽一次' : '重抽 500 次'}</button><span class="n" data-cnt>${el.dataset.run ? '500 次' : ''}</span>`;
+    txt.textContent = '每次抽掉一部分打者重新分群，算兩人被分在同一群的比例（橘色圈）。同群機率 ≥ .75 才算穩定的一型：長打偏向 .99、接觸偏向 .81、均衡 .76。'; }
+}
+function initMod(el) {
+  el.dataset.s = 0; const ro = new ResizeObserver(() => drawMod(el)); ro.observe(el.querySelector('.dgsvg'));
+  el.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.s != null) { el.dataset.s = b.dataset.s; delete el.dataset.run; for (const x of el.querySelectorAll('.dgsteps button')) x.setAttribute('aria-pressed', x === b); drawMod(el); if (b.dataset.s === '0') { delete el.dataset.flat; drawMod(el); } return; }
+    if (b.hasAttribute('data-flat')) { if (el.dataset.flat) delete el.dataset.flat; else el.dataset.flat = 1; drawMod(el); }
+    if (b.dataset.k) { el.dataset.k = b.dataset.k; drawMod(el); }
+    if (b.dataset.p) { el.dataset.p = b.dataset.p; drawMod(el); }
+    if (b.hasAttribute('data-run')) { delete el.dataset.run; drawMod(el); requestAnimationFrame(() => requestAnimationFrame(() => { el.dataset.run = 1; for (const r of el.querySelectorAll('.ring')) { const m = MAP[[...el.querySelectorAll('.ring')].indexOf(r)]; r.setAttribute('stroke-dasharray', `${(2 * Math.PI * 19 * m.s).toFixed(1)} 200`); }
+      let c = 0; const cnt = el.querySelector('[data-cnt]'), iv = setInterval(() => { c = Math.min(500, c + 25); cnt.textContent = c + ' 次'; if (c >= 500) { clearInterval(iv); el.querySelector('[data-run]').textContent = '再重抽一次'; } }, 60); })); }
+  });
+}
+
+// the genetic algorithm, as a toy: the score is "how close to the formula finally found for 長打偏向"
+const POOL = ['扎實拉打平飛', '扎實拉打滾地', '推打高飛', '扎實推打平飛', '中間平飛', '拉打高飛', '推打滾地', '拋打中間平飛', '拋打推打高飛', '拉打滾地'];
+const SEEDS = [9, 2, 16, 12, 5, 15, 4, 17];   // starting points that reach the answer within about 6–14 generations
+const GOAL = {0: 1, 1: -1, 2: -1};
+const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const fitOf = c => { let f = 0; for (const x of c) f += GOAL[x.g] === x.s ? 1 : GOAL[x.g] ? -.5 : -.25; return Math.max(0, f / 3 - .02 * (c.length - 1)); };
+const isGoal = c => c.length === 3 && c.every(x => GOAL[x.g] === x.s);
+function gaNew(el) {
+  const R = rng(7 + SEEDS[(+el.dataset.seed || 0) % SEEDS.length]); el._R = R; el._gen = 0;
+  el._pop = [...Array(8)].map(() => { const n = 1 + Math.floor(R() * 3), c = []; while (c.length < n) { const g = Math.floor(R() * POOL.length); if (!c.some(x => x.g === g)) c.push({g, s: R() < .5 ? 1 : -1}); } return c; });
+  el._pop.sort((a, b) => fitOf(b) - fitOf(a)); gaDraw(el, '第 0 代是隨機產生的 8 個公式。橫條是分數（越長越接近）。按「跑一代」看選擇、基因配對、突變。');
+}
+function gaDraw(el, msg, marks = {}) {
+  el.querySelector('.gen').textContent = `第 ${el._gen} 代`; el.querySelector('.dgtxt').textContent = msg;
+  const best = Math.max(...el._pop.map(fitOf));
+  el.querySelector('.gapop').innerHTML = el._pop.map((c, i) => `<div class="garow ${marks.out && i >= 4 ? 'out' : ''} ${marks.kids && i >= 4 ? 'kid' : ''} ${fitOf(c) === best ? 'best' : ''} ${isGoal(c) ? 'win' : ''}">
+    <div class="gs">${c.map(x => `<span class="gn ${x.s > 0 ? 'p' : ''} ${x.x ? 'x' : ''} ${x.m ? 'm' : ''}">${x.s > 0 ? '＋' : '－'}${POOL[x.g]}</span>`).join('')}</div><div class="fb"><i style="width:${(fitOf(c) / .96 * 100).toFixed(0)}%"></i></div></div>`).join('');
+}
+const wait = ms => new Promise(r => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms));
+async function gaGen(el) {
+  const R = el._R; el._pop.forEach(c => c.forEach(x => { delete x.x; delete x.m; }));
+  el._pop.sort((a, b) => fitOf(b) - fitOf(a)); gaDraw(el, '選擇：分數較低的淘汰（變淡），只留前 4 名。', {out: 1}); await wait(900);
+  const par = el._pop.slice(0, 4), kids = [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3], [1, 2], [1, 0], [3, 2]].map(([a, b]) => {
+    const A = par[a], B = par[b], c = A.slice(0, Math.ceil(A.length / 2)).map(x => ({...x}));
+    for (const x of B) if (c.length < 3 && !c.some(y => y.g === x.g)) c.push({...x, x: 1});
+    return c;
+  });
+  el._pop = [...par, ...kids]; el._gen++;
+  gaDraw(el, '基因配對：兩兩交換條件，生出 8 個新公式（虛線框是從另一個公式換來的條件）。', {kids: 1}); await wait(1100);
+  for (const c of kids) if (R() < .8) {
+    const r = R(), i = Math.floor(R() * c.length);
+    if (c.length < 3 && r < .4) { let g; do g = Math.floor(R() * POOL.length); while (c.some(y => y.g === g)); c.push({g, s: R() < .5 ? 1 : -1, m: 1}); }
+    else if (r < .65) c[i] = {...c[i], s: -c[i].s, m: 1};
+    else { let g; do g = Math.floor(R() * POOL.length); while (c.some(y => y.g === g)); c[i] = {g, s: R() < .5 ? 1 : -1, m: 1}; }
+  }
+  gaDraw(el, '突變：隨機換掉一個條件或翻正負號（橘底）。', {kids: 1}); await wait(1100);
+  el._pop.sort((a, b) => fitOf(b) - fitOf(a));
+  const won = el._pop.some(isGoal);
+  gaDraw(el, won ? '找到了：＋扎實拉打平飛 －扎實拉打滾地 －推打高飛。這就是長打偏向的練習訊號，三個條件都和比賽證據一致。' : '評分：重新算分數、排順序，然後進入下一代。');
+  return won;
+}
+function initGA(el) {
+  gaNew(el); let busy = false;
+  el.addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b || busy) return; busy = true;
+    try {
+      if (b.dataset.a === 'reset') { el.dataset.seed = (+el.dataset.seed || 0) + 1; gaNew(el); }
+      if (b.dataset.a === 'step') await gaGen(el);
+      if (b.dataset.a === 'auto') { for (let i = 0; i < 40; i++) { if (await gaGen(el)) break; } }
+    } finally { busy = false; }
+  });
+}
+
 // ---------- home: the key visual is the map; clicking focuses a part and the side panel follows ----------
 const EYE = {'選球受益': '等好球對他有幫助', '選球過頭': '太挑球反而吃虧', '過頭（傾向）': '可能太挑球（還不確定）', '不明顯': '等不等球差別不大'};
 const SWG = {'接觸受益': '縮短揮棒、先求碰到有幫助', '接觸（傾向）': '縮短揮棒可能有幫助（還不確定）', '不明顯': '縮不縮短揮棒差別不大'};
 const byId = id => TYPES.find(T => T.id === id);
 // rows of the key visual, in its 1920 × 960 frame (the picture is cropped to 2:1 from the top)
 const BANDS = {power: [360, 585], contact: [585, 700], balanced: [700, 835]};
+const PINS = {1: [700.8, 439.8], 2: [945.3, 381.2], 3: [739.9, 466.0], 4: [1273.0, 411.8], 5: [930.7, 498.4], 6: [475.8, 580.4], 7: [686.1, 557.1], 8: [940.4, 483.2], 9: [422.0, 548.7], 10: [710.5, 677.0], 11: [461.1, 637.0], 12: [1268.2, 639.4], 13: [906.2, 597.9], 14: [832.8, 661.6]};   // each batter's highest peak in the key visual (1920 frame), from kv_scroll.py's projection
 const LABS = [['contact', 1050, 218, 245, 52], ['power', 1330, 218, 370, 52], ['balanced', 1165, 873, 220, 50]];
 $('spots').innerHTML = TYPES.map(T => { const [a, b] = BANDS[T.id]; return `<button class="band" data-id="${T.id}" style="left:3%;width:94%;top:${a / 9.6}%;height:${(b - a) / 9.6}%" aria-label="${T.t}：放大看這一型"><span>${T.t}・點我放大</span></button>`; }).join('')
   + LABS.map(([id, x, y, w, h]) => `<button class="lab" data-id="${id}" style="left:${x / 19.2}%;top:${y / 9.6}%;width:${w / 19.2}%;height:${h / 9.6}%" aria-label="${byId(id).t}"></button>`).join('');
@@ -803,18 +965,31 @@ const glide = (el, x, y, ms = 700) => {   // a short eased scroll that does not 
   const step = () => { const k = q ? 1 : Math.min(1, (performance.now() - t0) / ms), e = 1 - (1 - k) ** 3; el.scrollLeft = x0 + (x - x0) * e; el.scrollTop = y0 + (y - y0) * e; if (k < 1) setTimeout(step, 16); };
   step();
 };
-function zoom(id) {
-  const w = $('world');
+let zs0 = 1;
+function zoom(id, n) {
+  const st = $('stage'), cx = (st.scrollLeft + st.clientWidth / 2) / st.scrollWidth, pin = n ? PINS[n] : null;
   for (const b of $('spots').querySelectorAll('.band')) b.classList.toggle('on', b.dataset.id === id);
-  const st = $('stage'), was = $('app').classList.contains('zoomed'), cx = (st.scrollLeft + st.clientWidth / 2) / st.scrollWidth;
-  $('reset').hidden = !id; $("hint").hidden = !!id && !narrow(); $('app').classList.toggle('zoomed', !!id);
+  $('reset').hidden = !id; $('hint').hidden = !!id && !narrow(); $('app').classList.toggle('zoomed', !!id);
   $('hint').textContent = id ? '拖曳或滑動，上下左右看這一型的山' : (narrow() ? '← 左右滑動看整季・點一列看那一型 →' : '← 拖曳左右看整季・點山的任一列，看那一型 →');
-  // glide together with the growing picture, aiming at its final size, so the chosen row ends in the middle
-  const H = st.clientHeight * (id ? 1.75 : 1), W = H * 2;
-  const x = cx * W - st.clientWidth / 2, y = id ? (BANDS[id][0] + BANDS[id][1]) / 2 / 960 * H - st.clientHeight / 2 : 0;
-  glide(st, x, y, was || !id ? 600 : 900);
-  const settle = () => { st.scrollLeft = x; st.scrollTop = y; };   // settle once the size transition has ended
-  if (was === !!id) setTimeout(settle, 650); else $('world').addEventListener('transitionend', settle, {once: true});
+  const zs = id ? (pin ? 2.4 : 1.75) : 1; $('app').style.setProperty('--zs', zs * 100 + '%');
+  // the chosen batter: his peak lifts a little and gets an orange dot
+  const lift = $('lift'), pins = $('pins');
+  lift.classList.remove('on'); pins.innerHTML = '';
+  if (pin) {
+    const [px, py] = pin, L = px - 130, T = py - 40, w = 260, h = 200;
+    Object.assign(lift.style, {left: L / 19.2 + '%', top: T / 9.6 + '%', width: w / 19.2 + '%', height: h / 9.6 + '%', backgroundImage: `url(${$('kv').src})`,
+      backgroundSize: `${1920 / w * 100}% ${1080 / h * 100}%`, backgroundPosition: `${L / (1920 - w) * 100}% ${T / (1080 - h) * 100}%`});
+    pins.innerHTML = `<span class="pd" style="left:${px / 19.2}%;top:${(py - 8) / 9.6}%"><b>打者 ${n}</b></span>`;
+    setTimeout(() => { lift.classList.add('on'); pins.firstChild?.classList.add('on'); }, zs !== zs0 ? 700 : 80);
+  }
+  // glide together with the growing picture, aiming at its final size, so the chosen spot ends in the middle
+  const H = st.clientHeight * zs, W = H * 2;
+  const fx = pin ? pin[0] / 1920 : cx, fy = pin ? pin[1] / 960 : id ? (BANDS[id][0] + BANDS[id][1]) / 2 / 960 : 0;
+  const x = fx * W - st.clientWidth / 2, y = id ? fy * H - st.clientHeight / 2 : 0;
+  glide(st, x, y, zs === zs0 ? 600 : 900);
+  const settle = () => { st.scrollLeft = x; st.scrollTop = y; };
+  if (zs === zs0) setTimeout(settle, 650); else $('world').addEventListener('transitionend', settle, {once: true});
+  zs0 = zs;
 }
 $('hint').textContent = narrow() ? '← 左右滑動看整季・點一列看那一型 →' : '← 拖曳左右看整季・點山的任一列，看那一型 →';
 { // drag the picture sideways with a mouse; a drag is not a click
@@ -867,6 +1042,7 @@ function batterPanel(n) {
     ${chipsHTML(n, '換一位打者')}`;
   panel.scrollTop = 0;
 }
+panel.addEventListener('scroll', () => $('app').classList.toggle('mini', narrow() && panel.scrollTop > 30), {passive: true});
 panel.addEventListener('click', e => { if (e.target.closest('[data-back]')) { history.replaceState(null, '', location.pathname + location.search); route(); } });
 
 // ---------- loader: real download progress of the key visual, shown as a season's dates ----------
