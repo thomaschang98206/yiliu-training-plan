@@ -41,7 +41,6 @@ html,body{overflow:hidden}
 @keyframes pick{from{box-shadow:0 0 0 300vmax rgba(8,8,8,0);border-color:transparent}}
 @keyframes sweep{from{background-position:-25% 0}to{background-position:125% 0}}
 @keyframes glow{from{opacity:.2}to{opacity:1}}
-#world{transition:height .8s cubic-bezier(.3,.1,.2,1)}
 #app.zoomed #world{height:var(--zs,175%)}
 #lift{position:absolute;z-index:3;pointer-events:none;opacity:0;background-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 58%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 58%,transparent 100%);transition:opacity .5s,transform .9s cubic-bezier(.3,1.4,.5,1),filter .9s}
 #lift.on{opacity:1;transform:translateY(-3%) scale(1.1);filter:brightness(1.5) contrast(1.1)}
@@ -70,6 +69,15 @@ html,body{overflow:hidden}
 .garow .fb i{position:absolute;inset:0 auto 0 0;background:var(--ink);transition:width .5s}
 .garow.best .fb i{background:var(--or)}
 .garow.win{outline:2px solid var(--or)}
+
+.case{background:#fff;padding:14px 16px;margin-top:12px}
+.case .cl{display:grid;grid-template-columns:7.5em minmax(0,1fr) minmax(0,1fr);gap:8px;font-size:13px;color:var(--soft);margin-bottom:4px}
+.case .sw{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}.case .sw.a,.case .cb i.a{background:var(--or)}.case .sw.b,.case .cb i.b{background:#9a9a9a}
+.case .cr{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.case .cb{display:flex;flex-direction:column;gap:3px;margin-right:2.5em}
+.case .cb i{display:block;height:13px;position:relative;min-width:2px}
+.case .cb em{position:absolute;left:calc(100% + 5px);top:-3px;font:600 12.5px Lexend;font-style:normal;color:var(--ink)}
+.case .cr small{grid-column:2;font-size:12.5px;color:var(--soft)}.case .cr small.hot{color:var(--or);font-weight:700}
 #pins{position:absolute;inset:0;pointer-events:none;z-index:4}
 #pins .pd{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--or);box-shadow:0 0 0 3px #fff;opacity:0;transform:scale(0);transition:opacity .3s,transform .5s cubic-bezier(.3,1.6,.5,1)}
 #pins .pd.on{opacity:1;transform:scale(1)}
@@ -387,6 +395,8 @@ input[type=range].in{width:100%;accent-color:var(--or);height:44px}
   <ul class="list" style="margin-top:20px">
     <li>分析只用比賽前的練習資料，比賽看整季累計</li>
     <li>最近幾場的數字，只拿來提醒教練回頭看逐打席</li>
+    <li>打數少時先往全隊平均拉，不到 8 個打數不下結論</li>
+    <li>練習和比賽差很多時，只提醒教練去問，不貼標籤</li>
   </ul>
   <p class="punch">我們的目標是建立一套長期的訓練－比賽輔助系統。</p>
 </section>
@@ -519,6 +529,12 @@ input[type=range].in{width:100%;accent-color:var(--or);height:44px}
   <div data-rx style="margin-top:8px"></div>
 </section>
 <section>
+  <h3>兩個案例：同一套系統，教練定的目標不同</h3>
+  <p class="lede">球員 A 是均衡型，教練想讓他改走長打；球員 B 是長打偏向，自己想追上打者 1。系統把目標換成練習時看得到的數字，下一次練習單就照這些數字排。</p>
+  <div data-cases></div>
+  <div class="crumb" style="margin-top:14px"><a class="chip" href="#batter-11">在主視覺上看球員 A</a> <a class="chip" href="#batter-4">在主視覺上看球員 B</a></div>
+</section>
+<section>
   <h3>教練的位置：系統負責整理，決定還是教練</h3>
   <div class="role">
     <div><h4>系統負責（數據）</h4><ul><li>誰是哪一型、強在哪</li><li>目前多少、目標多少</li><li>有幾成把握</li><li>沒有球員被漏看</li></ul></div>
@@ -595,7 +611,17 @@ const MAP = [
  ['打者 1','長打偏向',1.23,1.89,.99],['打者 2','長打偏向',-.52,.93,.98],['打者 3','長打偏向',-.7,1.8,.99],['打者 4','長打偏向',-.78,1.78,.99],
  ['打者 5','接觸偏向',.8,-1.82,.81],['打者 6','接觸偏向',.78,-.56,.81],['打者 7','接觸偏向',-.17,-.42,.74],['打者 8','接觸偏向',-.56,-2.71,.82],['打者 9','接觸偏向',-.72,-1,.88],
  ['打者 10','均衡',.75,.25,.66],['打者 11','均衡',.72,.07,.78],['打者 12','均衡',.19,-.12,.81],['打者 13','均衡',.13,-.19,.79],['打者 14','均衡',-1.15,.11,.74]
-].map(([a,t,lv,st,s], i) => ({a, i:i+1, t, lv, st, s, A:a==='打者 11'}));
+].map(([a,t,lv,st,s], i) => ({a, i:i+1, t, lv, st, s, A:a==='打者 11', B:a==='打者 4'}));
+// two worked cases from the v6 deck (numbers from adv_out/player_case.json): practice balls per 45 pitched balls
+const CASE = {
+  11: {who: '球員 A', title: '情境：教練要他改走長打', cols: ['球員 A', '長打偏向型'], rows: [['扎實拉打平飛', 9, 11, '目標：多 2 顆（長打偏向型 4 人中位數）', 1], ['扎實拉打滾地', 3, 1, '目標：少 2 顆', -1], ['推打高飛', 4, 5, '已達標', -1], ['扎實中打平飛', 10, 6, '可以轉一些到拉打', 0]], note: '比賽裡他打出 5 顆拉打平飛，有 3 支是長打。'},
+  4: {who: '球員 B', title: '情境：自己以打者 1 為目標', cols: ['球員 B', '打者 1'], rows: [['平飛', 23, 27, '少 4 顆', 1], ['滾地', 9, 4, '多 5 顆', -1], ['中打＋推打平飛', 6, 16, '少 10 顆，方向太集中在拉打', 1], ['扎實率', '68%', '77%', '低 9 個百分點', 1], ['拉打平飛', 15, 11, '已經比打者 1 多', 0]], note: '比賽裡球員 B 只有 10 球，所以先看練習。'}
+};
+const caseHTML = n => { const C = CASE[n]; if (!C) return ''; const num = v => typeof v === 'number' ? v : parseFloat(v), mx = r => Math.max(num(r[1]), num(r[2]));
+  return `<div class="case"><h4>${esc(C.who)}（打者 ${n}）｜${esc(C.title)}</h4><p class="note" style="margin:0 0 6px">正投練習，每 45 球裡有幾顆；差距都是「練習」的差距。</p>
+    <div class="cl"><span></span><span><i class="sw a"></i>${esc(C.cols[0])}</span><span><i class="sw b"></i>${esc(C.cols[1])}</span></div>
+    ${C.rows.map(r => `<div class="cr"><b>${esc(r[0])}</b><div class="cb"><i class="a" style="width:${num(r[1]) / mx(r) * 100}%"><em>${esc(r[1])}</em></i><i class="b" style="width:${num(r[2]) / mx(r) * 100}%"><em>${esc(r[2])}</em></i></div><small class="${r[4] ? 'hot' : ''}">${esc(r[3])}</small></div>`).join('')}
+    <p class="note">${esc(C.note)}要不要這樣練、怎麼練，還是教練決定。</p></div>`; };
 const RX = {
  '打者 1':['拉打',.242,.286,'兩邊都好，維持'],'打者 2':['拉打',.265,.111,'比賽資料少，先看練習'],'打者 3':['拉打',.18,0,'比賽資料少，先看練習'],'打者 4':['拉打',.33,.30,'兩邊都好，維持'],
  '打者 5':['推打',.15,.20,'兩邊都好，維持'],'打者 6':['推打',.081,.111,'比賽好於練習'],'打者 7':['推打',.072,.158,'比賽好於練習'],'打者 8':['推打',.126,.074,'兩邊都好，維持'],'打者 9':['推打',.043,0,'練習與比賽都偏低'],
@@ -655,7 +681,7 @@ function drawRx(el, t) {
   el.innerHTML = MAP.filter(m => !t || m.t === t).map(m => { const [f, p, g, d] = RX[m.a];
     return `<div class="rx"><span><a href="#batter-${m.i}">${esc(m.a)}</a>${m.A ? '＊' : ''}<small>${esc(m.t)}</small></span>${dumb(m.a)}
       <span class="d ${HOT.includes(d) ? 'hot' : ''}">${esc(d)}<small>${esc(f)}優質 練 ${pct(p)}・賽 ${pct(g)}</small></span></div>`; }).join('')
-    + '<p class="note">刻度 0–36%。少於 10 球標為資料少。＊為講稿中的球員 A。</p>';
+    + '<p class="note">刻度 0–36%。少於 10 球標為資料少。＊為簡報中的球員 A。</p>';
 }
 const lg = p => Math.log(p / (1 - p));
 function drawLogit() {
@@ -682,6 +708,7 @@ function initPages(root) {
   for (const el of root.querySelectorAll('[data-bars]')) el.innerHTML = FILL[el.dataset.bars](0);
   for (const el of root.querySelectorAll('[data-hitseg]')) segBind(el, d => { root.querySelector('[data-bars=hit]').innerHTML = FILL.hit(+d.k); });
   for (const el of root.querySelectorAll('[data-map]')) mapRO.observe(el);
+  for (const el of root.querySelectorAll('[data-cases]')) el.innerHTML = caseHTML(11) + caseHTML(4);
   for (const el of root.querySelectorAll('[data-mod]')) initMod(el);
   for (const el of root.querySelectorAll('[data-ga]')) initGA(el);
   for (const el of root.querySelectorAll('[data-types]')) el.innerHTML = TYPES.map(typeCard).join('');
@@ -716,9 +743,8 @@ function batterPages(n) {
       <div class="key"><span class="big">${sgn(v[3])}</span><b>對手好球率 −10pp 時的 OPS 變化</b><span class="note ${advCls(v[5])}" style="margin:0">選球面：${esc(v[5])}</span></div>
       <div class="key"><span class="big">${sgn(v[4])}</span><b>自己揮空率 −10pp 時的 OPS 變化</b><span class="note ${advCls(v[6])}" style="margin:0">揮棒面：${esc(v[6])}</span></div></div>
       <p class="note">（傾向）＝80% 區間跨 0。這是關聯，還不能說是因果；跟平常的練習處方分開看。</p></section>`];
-  if (m.A) pages.push(`<section><h3>球員 A：打數太少時，系統不直接下結論</h3><div class="bars">${bars([['9/19、10/3', .5, '帳面 .500', 0, '6 打數 3 安打'], ['調整後', .416, '.416', 1], ['10/3、10/31', .286, '帳面 .286', 0, '7 打數 2 安打'], ['調整後', .303, '.303', 1]], .6)}</div>
-      <p class="note">調整後打擊率＝（安打 + 0.325 × 5.5）÷（打數 + 5.5）。帳面掉 .214，調整後只掉 .113。</p><p class="punch">最近兩場有下滑，但打數還少，先觀察。</p></section>`);
-  return {k: m.A ? '打者 11（球員 A）' : m.a, t: `${m.a}・${m.t}`, pages};
+  if (CASE[n]) pages.push(`<section><h3>${esc(CASE[n].who)}：${esc(CASE[n].title.replace('情境：', ''))}</h3>${caseHTML(n)}</section>`);
+  return {k: m.A ? '打者 11（球員 A）' : m.B ? '打者 4（球員 B）' : m.a, t: `${m.a}・${m.t}`, pages};
 }
 function typePages(T) {
   const mem = members(T);
@@ -982,13 +1008,19 @@ function zoom(id, n) {
     pins.innerHTML = `<span class="pd" style="left:${px / 19.2}%;top:${(py - 8) / 9.6}%"><b>打者 ${n}</b></span>`;
     setTimeout(() => { lift.classList.add('on'); pins.firstChild?.classList.add('on'); }, zs !== zs0 ? 700 : 80);
   }
-  // glide together with the growing picture, aiming at its final size, so the chosen spot ends in the middle
-  const H = st.clientHeight * zs, W = H * 2;
-  const fx = pin ? pin[0] / 1920 : cx, fy = pin ? pin[1] / 960 : id ? (BANDS[id][0] + BANDS[id][1]) / 2 / 960 : 0;
-  const x = fx * W - st.clientWidth / 2, y = id ? fy * H - st.clientHeight / 2 : 0;
-  glide(st, x, y, zs === zs0 ? 600 : 900);
-  const settle = () => { st.scrollLeft = x; st.scrollTop = y; };
-  if (zs === zs0) setTimeout(settle, 650); else $('world').addEventListener('transitionend', settle, {once: true});
+  // set the final size at once and place the view, then play the zoom as a scale animation around the focus point
+  const w = $('world'), stx = st.scrollLeft, sty = st.scrollTop; void w.offsetHeight;
+  const H = w.clientHeight, W = w.clientWidth;
+  const fx = pin ? pin[0] / 1920 : cx, fy = pin ? pin[1] / 960 : id ? (BANDS[id][0] + BANDS[id][1]) / 2 / 960 : .5;
+  const x = Math.max(0, Math.min(W - st.clientWidth, fx * W - st.clientWidth / 2)), y = id ? Math.max(0, Math.min(H - st.clientHeight, fy * H - st.clientHeight / 2)) : 0;
+  if (zs === zs0) { glide(st, x, y, 600); }
+  else {
+    st.scrollLeft = x; st.scrollTop = y;
+    if (w.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const k = zs0 / zs, ox = fx * W, oy = fy * H;
+      w.animate([{transformOrigin: `${ox}px ${oy}px`, transform: `scale(${k})`}, {transformOrigin: `${ox}px ${oy}px`, transform: 'scale(1)'}], {duration: 800, easing: 'cubic-bezier(.3,.1,.2,1)'});
+    }
+  }
   zs0 = zs;
 }
 $('hint').textContent = narrow() ? '← 左右滑動看整季・點一列看那一型 →' : '← 拖曳左右看整季・點山的任一列，看那一型 →';
@@ -1002,14 +1034,14 @@ $('hint').textContent = narrow() ? '← 左右滑動看整季・點一列看那�
 }
 $('reset').addEventListener('click', () => { history.replaceState(null, '', location.pathname + location.search); route(); });
 
-const chipsHTML = (sel, label) => `<div class="pick"><span>${label}</span><div id="chips" role="group" aria-label="選打者">${MAP.map(m => `<button data-i="${m.i}" class="${m.t === '長打偏向' ? 'l' : m.t === '接觸偏向' ? 'c' : ''}" aria-pressed="${m.i === sel}" aria-label="${esc(m.a)}，${esc(m.t)}" title="${esc(m.a)}・${esc(m.t)}">${m.i}${m.A ? '*' : ''}</button>`).join('')}</div></div>`;
+const chipsHTML = (sel, label) => `<div class="pick"><span>${label}</span><div id="chips" role="group" aria-label="選打者">${MAP.map(m => `<button data-i="${m.i}" class="${m.t === '長打偏向' ? 'l' : m.t === '接觸偏向' ? 'c' : ''}" aria-pressed="${m.i === sel}" aria-label="${esc(m.a)}，${esc(m.t)}" title="${esc(m.a)}・${esc(m.t)}${m.A ? '・球員 A' : m.B ? '・球員 B' : ''}">${m.i}${m.A ? '<sup>A</sup>' : m.B ? '<sup>B</sup>' : ''}</button>`).join('')}</div></div>`;
 const panel = $('panel');
 panel.addEventListener('click', e => { const b = e.target.closest('#chips button'); if (b) location.hash = 'batter-' + b.dataset.i; });
 function introPanel() {
   panel.innerHTML = `<h1>乙流補完計畫</h1><div class="sub">殘酷資源下的訓練綱領｜成大一般組棒球隊數據系統</div>
     <p class="pitch">乙組常常只有一位教練，顧不到十幾位打者。我們用每天記得到的逐球紀錄，幫教練看出<b>每一位打者</b>是哪一型、卡在哪裡、該練什麼。</p>
     <p class="note">主視覺裡的山是一整季的逐球紀錄，三列是三種打法。點任一列，會聚焦到那一型。</p>
-    ${chipsHTML(0, '或直接選一位打者（＊是球員 A）')}
+    ${chipsHTML(0, '或直接選一位打者（A、B 是簡報裡的兩個案例）')}
     <div class="value"><div><b>低成本</b><span>不用 Rapsodo，每天練球、比賽就記得到</span></div><div><b>一份資料三用</b><span>訓練、直播行銷、球員卡遊戲</span></div><div><b>已在試行</b><span>成大一般組實際練球與比賽</span></div></div>
     <a class="go" href="#ch-1">從頭看提案 →</a>
     <div class="facts"><span>比賽 17 場・逐球 3,724 球</span><span>練習 7,775 球</span><span>14 位打者（匿名）</span><span>2026/8/30–11/30</span></div>`;
@@ -1031,11 +1063,12 @@ function batterPanel(n) {
   const m = MAP[n - 1], T = typeOf(m.t), [f, p, g, d] = RX[m.a], v = ADV[n - 1], med = MED[f];
   panel.innerHTML = `<div class="crumb"><button data-back>← 全景</button><a href="#type-${T.id}">${esc(T.t)}</a></div>
     <p class="note" style="margin:0 0 6px">這是教練在系統裡看到的一張球員卡</p>
-    <article id="card"><div class="hd ${T.c}"><h2>${esc(m.a)}${m.A ? '（球員 A）' : ''}<small>${esc(T.d)}</small></h2><span class="tag" style="color:${T.c === 'l' ? OR : T.c === 'b' ? '#6b6b6b' : INK}">${esc(m.t)}</span></div>
+    <article id="card"><div class="hd ${T.c}"><h2>${esc(m.a)}${m.A ? '（球員 A）' : m.B ? '（球員 B）' : ''}<small>${esc(T.d)}</small></h2><span class="tag" style="color:${T.c === 'l' ? OR : T.c === 'b' ? '#6b6b6b' : INK}">${esc(m.t)}</span></div>
     <div class="row"><b>卡在哪裡</b><p class="v ${HOT.includes(d) ? 'o' : ''}">${esc(d)}</p>
       ${[['練習', p, med[0], ''], ['比賽', g, med[1], 'o']].map(([k, x, md, c]) => `<div class="cmp"><span>${k}</span><div class="r"><i class="${c}" style="width:${Math.min(x, .36) / .36 * 100}%"></i><s style="left:${md / .36 * 100}%"></s></div><span><b>${pct(x)}</b> <small>隊上 ${pct(md)}，${x >= md ? '高於' : '低於'}</small></span></div>`).join('')}
       <p class="note">比的是${esc(f)}優質擊球（扎實、平飛、${esc(f)}方向）占幾成；虛線是隊上中位數。</p></div>
     <div class="row"><b>該練什麼</b><p class="v">${esc(m.t === '均衡' ? `他較弱的一項是${f}，先追扎實${f}平飛。` : T.goal)}</p><p class="note" style="margin-top:4px">${esc(T.ref)}</p><p style="margin-top:8px">${esc(ADVICE[d])}</p></div>
+    ${CASE[n] ? `<div class="row"><b>練習單（示意）</b>${caseHTML(n).replace('<div class="case">', '<div class="case" style="padding:0;margin:0">')}</div>` : ''}
     <div class="row"><b>比賽時</b><p>${esc(EYE[v[5]] || v[5])}；${esc(SWG[v[6]] || v[6])}。</p></div>
     <div class="row"><b>有幾成把握</b><p><span class="v">${Math.round(m.s * 100)}%</span>　重抽 500 次，他有這麼多次被分在${esc(m.t)}。型態只是起點，教練可以改方向。</p></div>
     <div class="more"><a class="chip" href="#book-batter-${n}">看他的完整書頁 →</a></div></article>
