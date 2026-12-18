@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>乙流補完計畫</title>
+<meta name="claude:search" content="A pitch site for a low-cost training system for amateur college baseball, laid out like an interactive map. After a loading screen that counts a season's dates, a dark key visual of record mountains sweeps in; clicking one of its three rows zooms into that hitting type while a side panel shows its practice signals, and choosing a batter shows his player card, the page a coach sees for one anonymous batter: his hitting type, where he is stuck, what to practise and how sure the system is, with buttons to switch among 14 batters. Click a batter, one of three hitting-style islands or a chapter number to open a book of pages on the research: small samples, the logit, modularity and genetic-algorithm method, quality contact, practice signals, prescriptions and the coach's role. Grey and orange.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;500;700&family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ffffff;--sea:#e6e6e6;--pale:#f0f0f0;--ink:#2b2b2b;--soft:#6b6b6b;--line:#d4d4d4;--or:#F15A24}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--sea);color:var(--ink);font:16px/1.6 "Noto Sans TC",Lexend,system-ui,sans-serif;overflow:hidden}
+.n{font-family:Lexend,"Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}
+:root{--kvbg:#121212}
+html,body{overflow:hidden}
+#loader{position:fixed;inset:0;z-index:60;background:var(--kvbg);color:#eee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .6s}
+#loader.out{opacity:0;pointer-events:none}
+#loader .lt{font-size:clamp(30px,5vw,54px);font-weight:900;letter-spacing:.04em}
+#loader .ld{display:flex;align-items:baseline;gap:12px;font-size:14px;color:#aaa}
+#loader .ld b{font-size:22px;color:#fff}
+#loader .lbar{width:min(360px,70vw);height:3px;background:#333}
+#loader .lbar i{display:block;height:100%;width:0;background:var(--or);transition:width .15s}
+#app{position:fixed;inset:0 0 64px 0;display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,34vw,420px);background:var(--kvbg)}
+#stage{position:relative;overflow:hidden;display:grid;place-items:center}
+#world{position:relative;width:100%;aspect-ratio:2/1;max-height:100%;transform-origin:50% 50%;transition:transform .9s cubic-bezier(.3,.1,.2,1),transform-origin .9s cubic-bezier(.3,.1,.2,1)}
+#world img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;clip-path:inset(0 100% 0 0)}
+#app.in #world img{animation:wipe 2.6s cubic-bezier(.3,.1,.2,1) forwards}
+#world .fog{position:absolute;inset:0;background:linear-gradient(90deg,rgba(18,18,18,0) 0%,rgba(18,18,18,.85) 40%,var(--kvbg) 70%);transform:translateX(-10%);pointer-events:none}
+#app.in #world .fog{animation:fog 3.4s ease-out forwards}
+@keyframes wipe{to{clip-path:inset(0 0 0 0)}}
+@keyframes fog{0%{transform:translateX(-10%);opacity:1}100%{transform:translateX(110%);opacity:0}}
+#spots{position:absolute;inset:0}
+#spots button{position:absolute;border:0;background:transparent;cursor:pointer;padding:0;border-radius:6px}
+#spots .band{border-top:1px dashed transparent;border-bottom:1px dashed transparent}
+#spots .band:hover,#spots .band:focus-visible,#spots .band.on{background:rgba(241,90,36,.10);border-color:rgba(241,90,36,.7);outline:none}
+#spots .band span{position:absolute;left:.6%;top:50%;transform:translateY(-50%);background:var(--or);color:#fff;font-size:13px;font-weight:700;padding:2px 10px;border-radius:12px;opacity:0;transition:opacity .2s;white-space:nowrap}
+#spots .band:hover span,#spots .band:focus-visible span{opacity:1}
+#app.zoomed #spots .band span{opacity:0!important}
+#spots .lab:hover,#spots .lab:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+#hud{position:absolute;left:16px;right:16px;bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;pointer-events:none}
+#hud>*{pointer-events:auto}
+#reset{min-height:44px;padding:0 18px;border-radius:22px;border:1px solid #555;background:#1e1e1e;color:#fff;font:inherit;font-size:15px;cursor:pointer}
+#reset:hover{border-color:var(--or)}
+#hint{font-size:14px;color:#bbb;background:rgba(18,18,18,.8);padding:6px 12px;border-radius:16px}
+#panel{background:#f3f3f3;overflow-y:auto;padding:22px 22px 28px;box-shadow:-8px 0 30px rgba(0,0,0,.35)}
+#panel h1{margin:0;font-size:clamp(30px,3vw,40px);font-weight:900;line-height:1.08}
+#panel .sub{font-size:14px;color:var(--soft);margin-top:6px}
+#panel .pitch{font-size:17px;font-weight:700;line-height:1.6;margin:16px 0 0}
+#panel .pitch b{color:var(--or)}
+#panel .crumb{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+#panel .crumb button,#panel .crumb a{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid #bbb;background:#fff;color:var(--ink);font:inherit;font-size:13px;cursor:pointer;text-decoration:none;display:inline-grid;place-items:center}
+#panel .kick{font-size:13px;color:var(--or);font-weight:700}
+#panel h2{margin:2px 0 8px;font-size:28px;font-weight:900;line-height:1.1}
+#panel .value{display:grid;gap:8px;margin-top:16px}
+#panel .value div{background:#fff;padding:10px 12px}
+#panel .value b{display:block;font-size:15px}
+#panel .value span{font-size:13px;color:var(--soft)}
+#panel .pick{margin-top:18px}
+#panel .pick>span{display:block;font-size:14px;font-weight:700;margin-bottom:8px}
+#chips{display:flex;flex-wrap:wrap;gap:6px}
+#chips button{width:42px;height:42px;border-radius:21px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:700 14px Lexend,sans-serif;cursor:pointer;padding:0}
+#chips button.l{background:var(--or);border-color:var(--or);color:#fff}
+#chips button.c{background:var(--ink);color:#fff}
+#chips button[aria-pressed=true]{box-shadow:0 0 0 3px #f3f3f3,0 0 0 6px var(--or)}
+#panel .go{display:inline-grid;place-items:center;min-height:46px;margin-top:18px;padding:0 20px;background:var(--or);color:#fff;text-decoration:none;font-weight:700;border-radius:23px}
+#panel .facts{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:16px;font-size:12.5px;color:var(--soft)}
+#card{background:#fff;margin-top:6px}
+#card .hd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;padding:16px 18px;border-top:8px solid var(--ink)}
+#card .hd.l{border-top-color:var(--or)}#card .hd.b{border-top-color:#a8a8a8}
+#card .hd h2{margin:0;font-size:26px}
+#card .hd small{display:block;font-size:13px;color:var(--soft);font-weight:400;margin-top:4px}
+#card .tag{font-size:18px;font-weight:900}
+#card .row{padding:14px 18px;border-top:1px solid var(--line)}
+#card .row>b{display:block;font-size:13px;color:var(--soft);font-weight:500;margin-bottom:4px}
+#card .row p{margin:0}
+#card .row .v{font-size:18px;font-weight:700}
+#card .row .v.o{color:var(--or)}
+#card .more{display:flex;justify-content:flex-end;padding:10px 18px 16px}
+.cmp{display:grid;grid-template-columns:2.6em minmax(0,1fr) 10.5em;gap:8px;align-items:center;font-size:14px;margin-top:8px}
+.cmp .r{position:relative;height:16px;background:#eee}
+.cmp .r i{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.cmp .r i.o{background:var(--or)}
+.cmp .r s{position:absolute;top:-5px;bottom:-5px;border-left:2px dashed var(--ink)}
+.cmp small{color:var(--soft);font-size:12.5px}
+#panel .tsig{background:#fff;padding:4px 14px 10px;margin-top:12px}
+#chs{position:fixed;left:0;right:0;bottom:0;height:64px;z-index:5;display:flex;gap:6px;align-items:center;overflow-x:auto;padding:0 max(2vw,14px);background:var(--ink);scrollbar-width:none}
+#chs span{flex:none;font-size:14px;font-weight:700;color:#fff;margin-right:6px}
+#chs a{flex:none;display:grid;place-items:center;min-height:44px;padding:0 16px;color:#fff;text-decoration:none;font-size:15px;border-radius:22px;border:1px solid #666}
+#chs a:hover,#chs a.on{background:var(--or);border-color:var(--or)}
+.nextch{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:32px;padding-top:16px;border-top:1px solid var(--line)}
+.nextch .go{background:var(--or);border-color:var(--or);color:#fff;font-weight:700}
+.tmap{width:100%;height:clamp(420px,62vh,620px);display:block;overflow:visible;margin-top:12px}
+.tmap .pin,.tmap .isl{cursor:pointer}
+.tmap .pin:hover circle.c,.tmap .pin:focus-visible circle.c{stroke:var(--or);stroke-width:4}
+.tmap .pin:focus,.tmap .isl:focus{outline:none}
+@keyframes ring{0%{r:16;opacity:.9}100%{r:34;opacity:0}}
+.tmap .ring{fill:none;stroke:var(--or);stroke-width:3;animation:ring 1.8s ease-out infinite}
+@media(max-width:860px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}#stage{min-height:0}#world{max-height:none}#panel{box-shadow:0 -8px 30px rgba(0,0,0,.35)}#hint{display:none}#reset{display:none}}
+@media(prefers-reduced-motion:reduce){#world{transition:none}#world img{clip-path:none}#app.in #world img,#app.in #world .fog{animation:none}#world .fog{display:none}#loader{transition:none}.tmap .ring{animation:none;opacity:0}}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+
+/* the book */
+#book{position:fixed;inset:0;display:none;background:rgba(43,43,43,.55);padding:16px;z-index:10}
+#book.on{display:flex;align-items:center;justify-content:center}
+.vol{position:relative;width:min(1120px,100%);height:min(100%,860px);background:var(--bg);display:flex;flex-direction:column;box-shadow:0 10px 60px rgba(0,0,0,.35)}
+.vol>header{padding:16px 64px 12px 24px;border-bottom:3px solid var(--or)}
+.vol>header small{font-size:13px;color:var(--or);font-weight:500}
+.vol>header h2{margin:2px 0 0;font-size:clamp(22px,3vw,30px);font-weight:900;line-height:1.15}
+.x{position:absolute;right:6px;top:6px;width:44px;height:44px;border:0;background:none;font-size:26px;cursor:pointer;color:var(--ink)}
+.pages{display:flex;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;scroll-behavior:smooth;flex:1;min-height:0}
+.page{flex:0 0 100%;scroll-snap-align:start;padding:clamp(18px,3vw,36px);height:100%;overflow-y:auto;overscroll-behavior:contain}
+.page>*{max-width:980px;margin-left:auto;margin-right:auto}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px 14px;border-top:1px solid var(--line)}
+.nav button{min-width:44px;min-height:44px;border:1.5px solid var(--ink);background:#fff;font:inherit;font-size:18px;cursor:pointer}
+.nav button:disabled{opacity:.3;cursor:default}
+.nav span{font-size:14px}
+
+/* page content */
+h3{font-size:clamp(22px,2.6vw,30px);font-weight:900;line-height:1.15;margin:0 0 10px}
+h4{font-size:17px;font-weight:700;margin:0 0 6px}
+p{margin:0 0 .8em}
+.lede{font-size:17px;color:var(--soft);max-width:62ch}
+.grid{display:grid;gap:clamp(14px,2vw,28px);margin-top:20px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.panel{background:var(--pale);padding:18px 20px}
+.note{font-size:13px;color:var(--soft);margin-top:10px}
+.big{font:700 clamp(36px,5vw,56px)/1 Lexend,"Noto Sans TC",sans-serif;color:var(--or)}
+.key{display:flex;flex-direction:column;gap:6px}
+.key b{font-weight:500}
+.punch{font-size:clamp(18px,2vw,22px);font-weight:700;margin-top:24px}
+.punch::before{content:"";display:inline-block;width:12px;height:12px;background:var(--or);border-radius:50%;margin-right:10px;vertical-align:.05em}
+.list{margin:8px 0 0;padding:0;list-style:none}
+.list li{padding:8px 0;border-top:1px solid var(--line)}
+.vs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:20px}
+.vs>div{padding:20px;background:var(--pale)}
+.vs>div.o{background:var(--or);color:#fff}
+.vs>div.o .big{color:#fff}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));margin-top:20px}
+.steps div{padding:12px 14px 14px;border-top:4px solid var(--ink)}
+.steps div+div{border-left:1px solid var(--line)}
+.steps div.hot{border-top-color:var(--or)}
+.steps b{display:block;font-size:17px}
+.steps span{font-size:14px;color:var(--soft)}
+.steps i{font-style:normal;font:500 14px Lexend;color:var(--or)}
+.bars{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:12px;align-items:center;font-size:15px}
+.bar .r{height:16px;background:var(--line);position:relative;margin-right:4.5em}
+.bar .r i{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.bar .r i.o{background:var(--or)}
+.bar .r em{position:absolute;top:-4px;font-style:normal;font:14px Lexend;white-space:nowrap}
+.bar small{display:block;font-size:13px;color:var(--soft)}
+.thr{position:absolute;top:-6px;bottom:-6px;border-left:2px dashed var(--or)}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.seg button,.chip{min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--ink);background:#fff;color:var(--ink);font:inherit;font-size:14px;cursor:pointer;display:inline-grid;place-items:center;text-decoration:none}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.type{border-top:6px solid var(--ink);padding-top:12px}
+.type.l{border-color:var(--or)}.type.b{border-color:#a8a8a8}
+.sig{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.up{color:var(--or);font-weight:700}.dn{font-weight:700}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:500;color:var(--soft);font-size:14px}
+th button{all:unset;cursor:pointer}
+td.n,th.n{text-align:right}
+.pos{color:var(--or);font-weight:700}
+.dv{position:relative;display:inline-block;height:14px;width:110px;background:linear-gradient(var(--line),var(--line)) center/1px 100% no-repeat}
+.dv i{position:absolute;top:2px;bottom:2px;background:var(--ink)}.dv i.o{background:var(--or)}
+.rx{display:grid;grid-template-columns:5.2em minmax(0,1fr) 10.5em;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.rx a{color:inherit}
+.trk{position:relative;height:28px}
+.trk::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--line)}
+.med{position:absolute;top:2px;bottom:2px;border-left:2px dashed var(--soft)}
+.seg2{position:absolute;top:calc(50% - 2px);height:4px;background:#a8a8a8}
+.pt{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%}
+.pt.p{background:#fff;border:3px solid var(--ink)}.pt.g{background:var(--or)}
+.rx .d{font-size:14px}.rx .d.hot{color:var(--or);font-weight:700}
+.rx small{color:var(--soft);font-size:13px;display:block;font-weight:400}
+.lg{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--soft);margin-top:10px;align-items:center}
+.lg i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px}
+.role{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));margin-top:16px}
+.role>div{padding:20px}
+.role>div:first-child{background:var(--pale)}
+.role>div:last-child{background:var(--or);color:#fff}
+.role ul{margin:8px 0 0;padding:0}.role li{list-style:none;padding:9px 0;border-top:1px solid rgba(127,127,127,.35)}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}
+.flow span{padding:10px 14px;background:var(--ink);color:#fff;font-weight:500}
+.flow span.o{background:var(--or)}
+.flow em{font-style:normal;color:var(--or);font-weight:700}
+.qr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:20px}
+.qr a{display:flex;gap:16px;align-items:center;background:var(--pale);padding:14px;text-decoration:none;color:inherit}
+.qr .code{flex:none;width:112px;height:112px;background:#fff;padding:6px}
+.qr .code svg{width:100%;height:100%;display:block}
+.qr b{display:block;font-size:16px}.qr span{font-size:13px;word-break:break-all;color:var(--soft)}
+#logitSvg{width:100%;height:200px;display:block}
+input[type=range].in{width:100%;accent-color:var(--or);height:44px}
+@media(max-width:700px){#book{padding:0}.vol{height:100%}.rx{grid-template-columns:4.6em minmax(0,1fr) 7.6em}.bar{grid-template-columns:6.5em minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--soft)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){.pages{scroll-behavior:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div id="loader" role="status" aria-live="polite">
+  <div class="lt">乙流補完計畫</div>
+  <div class="ld"><b class="n" id="ldDate">8/30</b><span>一整季的逐球紀錄，正在堆成山</span></div>
+  <div class="lbar"><i id="lbar"></i></div>
+</div>
+<div id="app">
+  <section id="stage" aria-label="主視覺地圖：一整季的逐球紀錄堆成山">
+    <div id="world">
+      <img id="kv" alt="主視覺：一整季的逐球紀錄堆成山，比賽打得越多，霧就越散。山分成長打偏向、接觸偏向、均衡三列，橫軸是 8/30 到 11/30。">
+      <div class="fog"></div>
+      <div id="spots"></div>
+    </div>
+    <div id="hud">
+      <button id="reset" hidden>← 回到全景</button>
+      <span id="hint">點山的任一列，看那一型；或在右邊選一位打者</span>
+    </div>
+  </section>
+  <aside id="panel" aria-live="polite"></aside>
+</div>
+<nav id="chs" aria-label="提案章節"><span>提案</span></nav>
+
+<div id="book" role="dialog" aria-modal="true" aria-label="書頁">
+  <div class="vol">
+    <button class="x" id="bookClose" aria-label="關閉">×</button>
+    <header><small id="bKicker"></small><h2 id="bTitle"></h2></header>
+    <div class="pages" id="pages"></div>
+    <div class="nav"><button id="prev" aria-label="上一頁">‹</button><span id="pno"></span><button id="next" aria-label="下一頁">›</button></div>
+  </div>
+</div>
+
+<!-- chapter pages: each <section> is one page of the book; data-s is the short name on the chapter bar -->
+<template id="ch-1" data-s="痛點" data-t="訓練體制不明確，教練與球員各說各話">
+<section>
+  <h3>大家都很努力各練各的，沒有共同標準</h3>
+  <p class="lede">球員上打擊課、練體能、測棒速、測 Rapsodo、買球具，錢和時間都花了。可是這些到底有沒有用在比賽上，沒有人說得出來。</p>
+  <div class="grid g3">
+    <div class="panel"><h4>教練人力</h4><ul class="list"><li>一位教練，甚至是學長帶學弟</li><li>沒時間逐一認識每位球員</li><li>沒被看到的人就沒有方向</li></ul></div>
+    <div class="panel"><h4>樣本太少</h4><ul class="list"><li>每人每場只有 3～4 個打席</li><li>一季約 17 場、十幾位打者</li><li>近兩場只有 6～8 個打席</li></ul></div>
+    <div class="panel"><h4>對手與賽程</h4><ul class="list"><li>全隊單場打擊率 <span class="n">.167～.556</span></li><li>比賽集中在幾個盃賽</li><li>中間是長空檔</li></ul></div>
+  </div>
+  <p class="punch">球員多、教練少，很多人的問題其實一直沒被看到。</p>
+</section>
+<section>
+  <h3>20 球能代表 2000 球嗎？職棒可以，乙組不行</h3>
+  <div class="vs">
+    <div><span class="big">20 ≈ 2000</span><h4 style="margin-top:12px">職棒球員</h4><p>動作與發力穩定，測少量樣本就能描述整體。</p></div>
+    <div class="o"><span class="big">200 種</span><h4 style="margin-top:12px">乙組球員</h4><p>2000 球，可能有 200 種姿勢發力。心情不好、熬夜、拉肚子、課業，這些職業球員避得掉的事，乙組都避不掉。</p></div>
+  </div>
+  <p class="note">比喻示意，非量測值。幾個月測一次 Rapsodo 追不出什麼，今天轉速快可能只是剛好。</p>
+  <p class="punch">所以我們想做一套便宜、能一直記下去、又能幫教練省時間的系統。</p>
+</section>
+</template>
+
+<template id="ch-2" data-s="解法" data-t="運動管理系統：蒐集、展示、訓練協助一套完成">
+<section>
+  <h3>不用量到很細，找每天記得到的代理變數</h3>
+  <div class="grid g2">
+    <div class="scroll"><table>
+      <thead><tr><th>精密量測</th><th>我們用的代理變數</th></tr></thead>
+      <tbody><tr><td>擊球初速</td><td>扎實／不扎實</td></tr><tr><td>擊球仰角</td><td>飛行狀態：低平、高平、滾地、高飛</td></tr><tr><td>擊球距離</td><td>深遠球</td></tr></tbody>
+    </table><p class="note">代理變數沒有精密量測那麼準，但每天都記得到，也看得出東西。真的需要時，再拿高階設備來校正。</p></div>
+    <div class="steps" style="margin-top:0;grid-template-columns:minmax(0,1fr)">
+      <div><b>直觀</b><span>教練、球員一看就懂</span></div>
+      <div><b>可長期觀測</b><span>每次練球、比賽都記得到</span></div>
+      <div class="hot"><b>能解釋比賽</b><span>連得回場上的表現</span></div>
+    </div>
+  </div>
+  <p class="punch">每天記得到的簡單數據，比幾個月一次的精密數據有用。</p>
+</section>
+<section>
+  <h3>同一入口・同一球員編號・同一訓練日期時間軸</h3>
+  <div class="grid g3">
+    <div class="type l"><h4>資料蒐集</h4><ul class="list"><li>比賽紀錄系統：每一球、每次守備處理</li><li>身體狀況回報：睡眠、進食、疼痛，練完就能填完</li><li>擊球品質與棒速紀錄</li></ul></div>
+    <div class="type"><h4>數據展示</h4><ul class="list"><li>球員中心：狀態、趨勢與練球數據</li><li>球隊後台：全隊總覽</li><li>場邊即時數據：好壞球率、K/BB%</li></ul></div>
+    <div class="type l"><h4>訓練協助</h4><ul class="list"><li>分群與專屬訊號</li><li>能力與比賽的落差旗標</li><li>個人化訓練優先序</li></ul></div>
+  </div>
+  <p class="note">這套系統已經在隊上的練球和比賽試用。擊球點偵測（棒尾感測器加高速攝影）還在做，做好就接進來。</p>
+  <p class="punch">教練和球員一起看同一份數據，討論同一場比賽。</p>
+</section>
+<section>
+  <h3>球員只看結果，分析都在後面跑</h3>
+  <div class="flow"><span>比賽紀錄</span><span>練習紀錄</span><span>棒速</span><span>投手紀錄</span><span>身體狀況</span></div>
+  <p style="font-size:22px;color:var(--or);margin:8px 0">↓</p>
+  <div class="flow"><span class="o">中央分析機器人</span></div>
+  <p class="note">讀取 → 清洗 → 對齊球員與時間 → 計算特徵 → 更新能力、證據、落差、優先序 → 回寫前後台</p>
+  <p style="font-size:22px;color:var(--or);margin:8px 0">↓</p>
+  <div class="grid g2" style="margin-top:0">
+    <div class="panel"><h4>球員中心</h4><p class="note" style="margin:0">狀態・趨勢・比賽證據・訓練優先序</p></div>
+    <div class="panel"><h4>球隊後台</h4><p class="note" style="margin:0">全隊總覽・紀錄入口・資料信心・提醒。「成果」章的型態地圖，就是後台的一種看法。</p></div>
+  </div>
+</section>
+</template>
+
+<template id="ch-3" data-s="市場" data-t="Rapsodo 效益太低、Excel 太散，我們做中間這塊">
+<section>
+  <h3>市場定位</h3>
+  <div class="mkt" role="img" aria-label="設備成本與日常資料整合程度的相對位置">
+    <span class="ax y">設備／導入成本 →</span><span class="ax x">日常資料整合程度 →</span>
+    <span class="dot" style="left:78%;bottom:80%">職業級追蹤系統</span>
+    <span class="dot" style="left:30%;bottom:55%">Rapsodo 類／單點感測器</span>
+    <span class="dot" style="left:14%;bottom:12%">Excel／手寫／單一 App</span>
+    <span class="dot o" style="left:72%;bottom:16%">成大一般組棒球隊數據系統</span>
+  </div>
+  <p class="note">相對位置示意，非量測值。</p>
+  <div class="grid g2">
+    <div><h4>目標客群</h4><p>乙組學生棒球隊和社會球隊。很多隊只有一位教練，甚至是學長帶學弟。</p></div>
+    <div><h4>市場現況</h4><p>很多人直接搬甲組、職棒、大聯盟的數據做法，可是乙組球員的體能、心智、認知和打席數都差很多。設備本身沒問題，只是乙組變數太多，把轉速測得再細也不划算。</p></div>
+  </div>
+</section>
+</template>
+
+<template id="ch-4" data-s="目標導向" data-t="對手差太多，下一場很難預測">
+<section>
+  <h3>同一批打者，遇到不同對手，打擊率可以差到三倍以上</h3>
+  <div class="bars" data-bars="opp"></div>
+  <div class="grid g2">
+    <div class="key"><span class="big">≈ 亂猜</span><b>用練習資料預測下一場</b><span class="note" style="margin:0">AUC .42～.49；AUC 0.5 等於亂猜，代表模型分不出哪一場會有安打。</span></div>
+    <div class="key"><span class="big">3～4 個</span><b>每位打者每場的打席</b><span class="note" style="margin:0">一兩場打得好或不好，很多時候是對手造成的，短期內說不出下一場會變好還是變差。</span></div>
+  </div>
+</section>
+<section>
+  <h3>所以我們改問：他想成為哪一型？</h3>
+  <div class="vs">
+    <div><h4>原本的問題</h4><p style="font-size:22px;font-weight:700;margin:10px 0 0">練習 → 下一場 <span style="color:var(--or)">×</span></p></div>
+    <div class="o"><h4>改成</h4><p style="font-size:20px;font-weight:700;margin:10px 0 0">教練＋球員選定目標型，系統長期追蹤練習＋比賽</p></div>
+  </div>
+  <ul class="list" style="margin-top:20px">
+    <li>分析只用比賽前的練習資料，比賽看整季累計</li>
+    <li>最近幾場的數字，只拿來提醒教練回頭看逐打席</li>
+  </ul>
+  <p class="punch">我們的目標是建立一套長期的訓練－比賽輔助系統。</p>
+</section>
+</template>
+
+<template id="ch-5" data-s="方法" data-t="研究流程：logit → 最大模組度 → 遺傳演算法">
+<section>
+  <h3>每一步都是為了樣本太少</h3>
+  <div class="steps">
+    <div><i>①</i><b>logit</b><span>收縮後把比例拉成對稱、可加總</span></div>
+    <div class="hot"><i>②</i><b>最大模組度</b><span>扣掉水準，只看打法分型</span></div>
+    <div class="hot"><i>③</i><b>遺傳演算法</b><span>找每一型的練習條件公式</span></div>
+    <div><i>④</i><b>交叉檢查</b><span>比賽證據＋練習分半</span></div>
+    <div><i>⑤</i><b>教練決定</b><span>回到訓練，再記下一輪</span></div>
+  </div>
+  <div class="scroll" style="margin-top:24px"><table class="stack">
+    <thead><tr><th>環節</th><th>做法</th><th>為什麼這樣做</th></tr></thead>
+    <tbody>
+      <tr><td>窗口</td><td>整季累計＋收縮校正</td><td>近兩場只有 6～8 個打席，不可靠</td></tr>
+      <tr><td>前處理</td><td>收縮 → logit → 標準化</td><td>比例偏態，直接相加不公平</td></tr>
+      <tr><td>分群</td><td>最大模組度：長打偏向／接觸偏向／均衡</td><td>分型只看打法，跟好壞無關；群數由資料決定</td></tr>
+      <tr><td>遺傳演算法</td><td>條件公式一起計分，評分＝把握度</td><td>找得到組合，也考慮小樣本</td></tr>
+    </tbody></table></div>
+</section>
+<section>
+  <h3>① 為什麼先做 logit</h3>
+  <p class="lede">5% 變 10% 是翻倍，50% 變 55% 只多一點點，可是直接相減都是 5 個百分點。logit 把比例拉開，讓翻倍的變化算起來一樣重。拖拖看下面的滑桿。</p>
+  <label for="pSlide">起點比例：<span class="n" id="pOut"></span></label>
+  <input id="pSlide" class="in" type="range" min="2" max="90" value="5">
+  <svg id="logitSvg" aria-label="logit 曲線"></svg>
+  <p class="note">ln（p ÷（1 − p））；簡報例：5%→10% 差 0.74，50%→55% 差 0.20。</p>
+</section>
+<section>
+  <h3>② 最大模組度：是哪一型</h3>
+  <div class="steps">
+    <div><b>扣掉水準</b><span>每人先減掉自己的整體水準，只比打法（剖面形狀）</span></div>
+    <div><b>建相似網路</b><span>每人只連最像的 3～5 位，讓結構由資料決定</span></div>
+    <div class="hot"><b>最大化 Q</b><span>Q＝群內實際連線 − 隨機亂連的期望；取 Q 最大的分法，群數自動決定</span></div>
+    <div><b>共識重抽</b><span>重抽打者 500 次，兩人同群的比例＝同群機率；≥ .75 才算一型</span></div>
+  </div>
+  <p class="punch">「成果」章的型態地圖，就是這一步分出來的。</p>
+</section>
+<section>
+  <h3>③ 遺傳演算法：該練什麼</h3>
+  <div class="steps">
+    <div><b>染色體＝公式</b><span>一條染色體是一個候選練習公式，例如「＋扎實拉打平飛 −推打高飛」</span></div>
+    <div class="hot"><b>適應度＝把握度</b><span>P（這一型平均 &gt; 其他人）；差距大、組內一致才高（Welch t）</span></div>
+    <div><b>選擇・基因配對・突變</b><span>在上千種組合裡搜尋；每多一個條件扣 0.02，避免過度配適</span></div>
+    <div><b>穩健檢查</b><span>拿掉任一人取最差（jackknife），再用練習次數分半驗證</span></div>
+  </div>
+  <p class="note">基因＝情境×方向×軌跡×品質；每個條件的比例先收縮、再 logit。</p>
+</section>
+</template>
+
+<template id="ch-6" data-s="成果" data-t="三種型態、比賽裡的好球、每一型的練習訊號">
+<section>
+  <h3>14 位打者分成三型，分型只看打法</h3>
+  <p class="lede">左右是打法，上下是整體水準。打者 1 是全隊水準最高的，打者 4 水準偏低，兩個人卻是同一型，所以型態跟打得好不好無關。點打者或島名可以打開書頁。</p>
+  <svg class="tmap" data-map role="img" aria-label="14 位打者的型態地圖：橫軸打法，縱軸整體水準，三型各圈成一座島"></svg>
+  <p class="note">分型方法：logit 前處理 → 最大模組度；同群機率＝重抽 500 次被分在同一型的比例。</p>
+</section>
+<section>
+  <h3>三型各自的樣子</h3>
+  <div class="grid g3" data-types></div>
+</section>
+<section>
+  <h3>比賽裡的好球：拉打平飛多長打，推打平飛多安打</h3>
+  <div class="grid g3">
+    <div class="key"><span class="big">3.5</span><b>比賽裡的扎實拉打平飛，長打的勝算比</b><span class="note" style="margin:0">42 顆裡 41% 長打，其他 16%</span></div>
+    <div class="key"><span class="big">4.3</span><b>比賽裡的扎實推打平飛，安打的勝算比</b><span class="note" style="margin:0">30 顆裡 80% 安打，其他 47%</span></div>
+    <div class="key"><span class="big">.71</span><b>拉打平飛打得多的人，長打也多</b><span class="note" style="margin:0">14 人的排名一致度，滿分是 1</span></div>
+  </div>
+  <h4 style="margin-top:24px">所有場內球（17 場、327 顆）的長打率與安打率</h4>
+  <div class="seg" data-hitseg><button aria-pressed="true" data-k="0">長打率</button><button aria-pressed="false" data-k="1">安打率</button></div>
+  <div class="bars" data-bars="hit" style="margin-top:12px"></div>
+</section>
+<section>
+  <h3>勝算比怎麼算：只看 245 顆扎實球</h3>
+  <p class="lede">只看扎實球。符合公式的算公式內，其他的算公式外，再比兩邊打成長打（或安打）的機會差多少。</p>
+  <div class="grid g2">
+    <div class="panel"><h4>比賽裡的扎實拉打平飛，有幾成是長打</h4><div class="bars" data-bars="in1"></div><p class="note">勝算比 3.5</p></div>
+    <div class="panel"><h4>比賽裡的扎實推打平飛，有幾成是安打</h4><div class="bars" data-bars="in2"></div><p class="note">勝算比 4.3</p></div>
+  </div>
+  <p class="note">計算時各格加 0.5。</p>
+  <div class="panel" style="margin-top:18px"><h4>遺傳演算法在這裡做什麼</h4><p style="margin:0">我們讓它把方向 × 軌跡 1～3 個條件的組合全部試過一遍（約 575 種），最好的分法就是單一的拉打平飛、推打平飛。它真正去組多條件公式，是在下一頁找每一型的練習訊號。</p></div>
+</section>
+<section>
+  <h3>每一型的練習訊號</h3>
+  <div class="steps">
+    <div><i>20 條件</i><b>產生</b><span>隨機組出帶正負號的公式</span></div>
+    <div><b>選擇</b><span>留下把握度高的公式</span></div>
+    <div><b>基因配對</b><span>兩個公式交換條件</span></div>
+    <div><b>突變</b><span>換條件或翻正負號</span></div>
+    <div class="hot"><b>評分</b><span>算把握度，再重複下一輪</span></div>
+  </div>
+  <div class="grid g3" data-sigs></div>
+  <p class="note">練習分半驗證的把握度：長打偏向 .71｜接觸偏向 .61｜均衡 .67。14 位打者，屬候選訊號；每型約需 16 人（全隊約 50 位打者）才能統計證實。</p>
+</section>
+<section>
+  <h3>比賽時的攻擊參考：要不要等球、要不要縮短揮棒</h3>
+  <div class="grid g3">
+    <div class="key"><span class="big">5｜1</span><b>選球面</b><span class="note" style="margin:0">選球受益 5 位；選球過頭只確認 1 位</span></div>
+    <div class="key"><span class="big">6｜3</span><b>揮棒面</b><span class="note" style="margin:0">接觸受益 6 位；傾向 3 位</span></div>
+    <div class="key"><span class="big">4 位</span><b>兩面都受益</b><span class="note" style="margin:0">等好球、縮短揮棒先求碰到</span></div>
+  </div>
+  <div class="scroll" style="margin-top:20px"><table class="stack" data-adv></table></div>
+  <p class="note">好球率、揮空率各降 10pp 時的 OPS 變化。點表頭排序。橘字＝確定（80% 區間不跨 0）；（傾向）＝區間跨 0。這是關聯，還不能說是因果。</p>
+</section>
+</template>
+
+<template id="ch-7" data-s="落地" data-t="數據最後要回到球場，變成下一次訓練">
+<section>
+  <h3>練習處方：練什麼、目前多少、卡在哪裡</h3>
+  <div class="grid g3">
+    <div class="key"><span class="big">2 位</span><b>練習打得出、比賽用不出</b><span class="note" style="margin:0">教練：時機、選球點；適合 Live BP</span></div>
+    <div class="key"><span class="big">2 位</span><b>練習與比賽都偏低</b><span class="note" style="margin:0">教練：揮棒軌跡、擊球點</span></div>
+    <div class="key"><span class="big">8 位</span><b>兩邊都好，或比賽好於練習</b><span class="note" style="margin:0">維持；可當同型隊友的榜樣。另 2 位比賽資料少，先看練習</span></div>
+  </div>
+  <p class="punch">同一個目標，有人卡在練習、有人卡在比賽，練法就不一樣。</p>
+</section>
+<section>
+  <h3>每位打者的處方</h3>
+  <div class="seg" data-rxseg><button aria-pressed="true" data-t="">全部</button><button aria-pressed="false" data-t="長打偏向">長打偏向</button><button aria-pressed="false" data-t="接觸偏向">接觸偏向</button><button aria-pressed="false" data-t="均衡">均衡</button></div>
+  <div class="lg"><span><i style="background:#fff;border:3px solid var(--ink)"></i>正投練習</span><span><i style="background:var(--or)"></i>比賽</span><span>虛線＝隊上練習中位數</span></div>
+  <div data-rx style="margin-top:8px"></div>
+</section>
+<section>
+  <h3>教練的位置：系統負責整理，決定還是教練</h3>
+  <div class="role">
+    <div><h4>系統負責（數據）</h4><ul><li>誰是哪一型、強在哪</li><li>目前多少、目標多少</li><li>有幾成把握</li><li>沒有球員被漏看</li></ul></div>
+    <div><h4>教練負責（判斷）</h4><ul><li>決定方向：接觸型也能往長打發展</li><li>決定怎麼練：擊球點、揮棒、時機</li><li>看數據看不到的：心理、體能、傷病</li><li>每位球員都有人跟進</li></ul></div>
+  </div>
+  <p class="punch">系統讓教練少花時間整理資料，把時間留給教球。</p>
+</section>
+<section>
+  <h3>使用節奏：資料常更新，方向不常改</h3>
+  <div class="flow"><span>球場紀錄</span><em>→</em><span>中央分析</span><em>→</em><span>球員中心</span><em>→</em><span class="o">教練決定</span><em>→</em><span>下一訓練區塊</span><em>↺</em></div>
+  <div class="grid g3">
+    <div class="key"><span class="big" style="font-size:36px">每次練習</span><b>更新狀態、趨勢、穩定度</b></div>
+    <div class="key"><span class="big" style="font-size:36px">每 4–6 週</span><b>正式檢討；每週做進度檢查</b></div>
+    <div class="key"><span class="big" style="font-size:36px">6–8 週</span><b>新球員建立初始基準</b></div>
+  </div>
+  <p class="note">週期是我們的設計，還沒有用資料驗證。不會因為一次打擊練習就改訓練方向。</p>
+</section>
+</template>
+
+<template id="ch-8" data-s="商業價值" data-t="同一份資料，訓練、行銷、娛樂共用">
+<section>
+  <h3>比賽記一次，教練、球員、球迷各自用</h3>
+  <div class="grid g3">
+    <div class="type l"><h4>訓練</h4><p>紀錄系統、即時分析、遺傳演算法</p></div>
+    <div class="type"><h4>行銷</h4><p>直播站、球員角落，讓比賽被看見</p></div>
+    <div class="type l"><h4>娛樂</h4><p>球員卡遊戲，數字來自真實比賽</p></div>
+  </div>
+  <ul class="list" style="margin-top:20px">
+    <li><b>成本</b>　紀錄只做一次，不增加人力</li>
+    <li><b>營運</b>　學生自己開發、維護與經營，邊際成本低</li>
+    <li><b>邊界</b>　不公開球種、進壘點等戰術資料</li>
+  </ul>
+</section>
+<section>
+  <h3>實際使用（統計至 2026/12/15）</h3>
+  <div class="grid g3" data-use></div>
+  <p class="note">取自直播站與遊戲的雲端紀錄。互動暱稱數不等於實際觀看人數；火箭應援免費，不代表付費意願；還沒有營收或付費數據。</p>
+</section>
+<section>
+  <h3>為什麼重要</h3>
+  <div class="grid g2">
+    <div class="panel"><h4>球迷與校友的參與</h4><p style="margin:0">是贊助曝光、招生與社群經營的基礎。</p></div>
+    <div class="panel"><h4>可以複製</h4><p style="margin:0">同一套做法可以複製到其他乙組學校與社會球隊。</p></div>
+  </div>
+  <div class="steps">
+    <div><i>現在</i><b>原型運作</b><span>已在實際練球與比賽中試行</span></div>
+    <div><i>下一步</i><b>校隊測試</b><span>使用率、資料完整率</span></div>
+    <div><i>接著</i><b>驗證</b><span>建議是否改變訓練決定</span></div>
+    <div class="hot"><i>擴充</i><b>新模組</b><span>擊球點偵測等</span></div>
+  </div>
+  <p class="punch">低成本數據改變乙組棒球生態。</p>
+</section>
+<section>
+  <h3>沒有 Rapsodo，也能讓每次低成本紀錄更接近下一個訓練決策</h3>
+  <div class="qr">
+    <a href="https://ncku-sports-management.vercel.app/guest.html" target="_blank" rel="noopener"><div class="code" data-u="https://ncku-sports-management.vercel.app/guest.html"></div><div><b>成大一般組棒球隊數據系統</b><span>ncku-sports-management.vercel.app/guest.html</span></div></a>
+    <a href="https://nckubc.github.io/ncku-baseball-live/" target="_blank" rel="noopener"><div class="code" data-u="https://nckubc.github.io/ncku-baseball-live/"></div><div><b>成大一般組棒球隊線上平台首頁</b><span>nckubc.github.io/ncku-baseball-live/</span></div></a>
+  </div>
+  <p class="punch">球員看得到進步・教練不用自己整理資料・換教練資料也還在。</p>
+  <p class="note">打者全部匿名為打者 1～14；不公開球種、進壘點與落點等戰術資料。資料期間 2026/8/30–11/30：比賽 17 場、逐球 3,724 球；練習 7,775 球。</p>
+</section>
+</template>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = v => Math.round(v * 100) + '%';
+const $ = id => document.getElementById(id);
+const OR = '#F15A24', INK = '#2b2b2b';
+
+// ---------- data (anonymised; analysis_anon.json and the v5 deck) ----------
+const MAP = [
+ ['打者 1','長打偏向',1.23,1.89,.99],['打者 2','長打偏向',-.52,.93,.98],['打者 3','長打偏向',-.7,1.8,.99],['打者 4','長打偏向',-.78,1.78,.99],
+ ['打者 5','接觸偏向',.8,-1.82,.81],['打者 6','接觸偏向',.78,-.56,.81],['打者 7','接觸偏向',-.17,-.42,.74],['打者 8','接觸偏向',-.56,-2.71,.82],['打者 9','接觸偏向',-.72,-1,.88],
+ ['打者 10','均衡',.75,.25,.66],['打者 11','均衡',.72,.07,.78],['打者 12','均衡',.19,-.12,.81],['打者 13','均衡',.13,-.19,.79],['打者 14','均衡',-1.15,.11,.74]
+].map(([a,t,lv,st,s], i) => ({a, i:i+1, t, lv, st, s, A:a==='打者 11'}));
+const RX = {
+ '打者 1':['拉打',.242,.286,'兩邊都好，維持'],'打者 2':['拉打',.265,.111,'比賽資料少，先看練習'],'打者 3':['拉打',.18,0,'比賽資料少，先看練習'],'打者 4':['拉打',.33,.30,'兩邊都好，維持'],
+ '打者 5':['推打',.15,.20,'兩邊都好，維持'],'打者 6':['推打',.081,.111,'比賽好於練習'],'打者 7':['推打',.072,.158,'比賽好於練習'],'打者 8':['推打',.126,.074,'兩邊都好，維持'],'打者 9':['推打',.043,0,'練習與比賽都偏低'],
+ '打者 10':['拉打',.173,.20,'比賽好於練習'],'打者 11':['拉打',.211,.152,'比賽好於練習'],'打者 12':['推打',.12,.036,'練習打得出、比賽用不出'],'打者 13':['拉打',.282,.045,'練習打得出、比賽用不出'],'打者 14':['推打',.065,0,'練習與比賽都偏低']
+};
+const ADVICE = {'兩邊都好，維持':'維持；可當同型隊友的榜樣。','比賽好於練習':'比賽已經用得出來，先不改。','比賽資料少，先看練習':'比賽球還太少，先看練習的變化。','練習打得出、比賽用不出':'教練：看時機、選球點；適合 Live BP。','練習與比賽都偏低':'教練：看揮棒軌跡、擊球點。'};
+const MED = {'拉打':[.221,.143],'推打':[.097,.061]};
+const ADV = [
+ ['打者 1',13,1.871,5.8,1.3,'不明顯','不明顯'],['打者 2',8,.958,51.8,36.3,'選球受益','接觸受益'],['打者 3',8,.710,-13.2,18.6,'過頭（傾向）','接觸（傾向）'],
+ ['打者 4',10,.764,17.2,10.0,'選球受益','接觸（傾向）'],['打者 5',15,1.094,6.7,30.7,'不明顯','接觸受益'],['打者 6',9,1.266,15.4,26.2,'選球受益','接觸受益'],
+ ['打者 7',16,.975,26.2,10.2,'選球受益','接觸受益'],['打者 8',11,.825,36.4,34.5,'選球受益','接觸受益'],['打者 9',7,.403,6.7,6.6,'不明顯','不明顯'],
+ ['打者 10',10,1.460,-19.4,7.8,'選球過頭','不明顯'],['打者 11',16,1.026,9.1,18.0,'不明顯','接觸（傾向）'],['打者 12',15,1.021,-3.2,18.7,'不明顯','接觸受益'],
+ ['打者 13',13,.856,7.2,-2.0,'不明顯','不明顯'],['打者 14',13,.948,1.1,.7,'不明顯','不明顯']
+];
+const TYPES = [
+ {t:'長打偏向',id:'power',c:'l',col:OR,p:.99,h:.71,d:'相對自己：長打強、揮空多',sig:[['↑','扎實拉打平飛','全部場內球強勁率 72%'],['↓','扎實拉打滾地','全部場內球強勁率 18%'],['↓','推打高飛','全部場內球強勁率 15%']],note:'最穩定：重抽 500 次幾乎都在一起；三個條件都和比賽證據一致。',goal:'多打出扎實的拉打平飛。',ref:'為什麼是這種球：比賽裡打成扎實拉打平飛的 42 顆球，有 41% 是長打；其他扎實球只有 16%。這是比賽結果的統計，不代表練習多打就一定會變成長打。'},
+ {t:'接觸偏向',id:'contact',c:'',col:INK,p:.81,h:.61,d:'相對自己：擊中好、長打弱',sig:[['↑','拋打中間平飛','全部場內球安打率 47%'],['↓','拋打推打高飛','全部場內球強勁率 15%']],note:'比較少推打高飛，也就是比較少跟不上、切到的球。',goal:'多打出扎實的推打平飛。',ref:'為什麼是這種球：比賽裡打成扎實推打平飛的 30 顆球，有 80% 是安打；其他扎實球是 47%。這是比賽結果的統計，不代表練習多打就一定會變成安打。'},
+ {t:'均衡',id:'balanced',c:'b',col:'#7a7a7a',p:.76,h:.67,d:'長打和接觸差不多',sig:[],note:'找到的條件與比賽證據相反，所以標成目前沒有可靠訊號；界線也比較模糊。',goal:'看拉打、推打兩項中較弱的一項。',ref:'比賽裡，扎實拉打平飛的球比較常是長打，扎實推打平飛的球比較常是安打。'}
+];
+const typeOf = t => TYPES.find(T => T.t === t);
+
+// ---------- shared HTML pieces ----------
+const bars = (rows, max, thr) => rows.map(([t, v, lbl, hot, sub]) => { const w = Math.max(0, v) / max * 100; return `<div class="bar"><span>${t}${sub ? `<small>${sub}</small>` : ''}</span>
+  <div class="r">${thr != null ? `<span class="thr" style="left:${thr / max * 100}%"></span>` : ''}<i class="${hot ? 'o' : ''}" style="width:${w}%"></i><em style="left:calc(${w}% + 6px)">${lbl}</em></div></div>`; }).join('');
+const dumb = a => { const [f, p, g] = RX[a], med = MED[f], X = v => Math.min(v, .36) / .36 * 100, lo = Math.min(p, g), hi = Math.max(p, g);
+  return `<div class="trk" role="img" aria-label="${esc(f)}優質：練習 ${pct(p)}，比賽 ${pct(g)}"><span class="med" style="left:${X(med[0])}%"></span><span class="seg2" style="left:${X(lo)}%;width:${X(hi) - X(lo)}%"></span><span class="pt p" style="left:${X(p)}%"></span><span class="pt g" style="left:${X(g)}%"></span></div>`; };
+const HOT = ['練習打得出、比賽用不出', '練習與比賽都偏低'];
+const segBind = (el, fn) => el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; for (const x of el.querySelectorAll('button')) x.setAttribute('aria-pressed', x === b); fn(b.dataset); });
+const advCls = c => /受益|過頭$/.test(c) && !/傾向/.test(c) ? 'pos' : '';
+const sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '%';
+const ops = v => v.toFixed(3).replace(/^0/, '');
+const members = T => MAP.filter(m => m.t === T.t);
+const typeCard = T => `<a class="type ${T.c}" href="#type-${T.id}" style="text-decoration:none;color:inherit;display:block"><h4>${T.t} →</h4>
+  <p class="note" style="margin:2px 0 8px">${members(T).length} 人｜打者 ${members(T).map(m => m.i).join('、')}</p>
+  <span class="big">${T.p.toFixed(2)}</span><p class="note" style="margin-top:2px">同群機率</p><p>${T.d}</p></a>`;
+const sigList = T => T.sig.length ? T.sig.map(([d, x, e]) => `<div class="sig"><span><span class="${d === '↑' ? 'up' : 'dn'}">${d}</span> ${x}</span><span class="note" style="margin:0">${e}</span></div>`).join('') : '<div class="sig"><b>目前沒有可靠訊號</b></div>';
+
+const FILL = {
+  opp: () => bars([['最低的一場', .167, '.167'], ['15 場對外平均', .368, '.368', 1], ['最高的一場', .556, '.556']], .6),
+  hit: k => bars([['拉打平飛', .40, .70], ['推打平飛', .29, .77], ['中間平飛', .19, .47], ['拉打滾地', .10, .39], ['推打高飛', .10, .15], ['全部場內球', .15, .41]]
+    .map(r => [r[0], r[1 + k], pct(r[1 + k]), r[0] === (k ? '推打平飛' : '拉打平飛')]), 1),
+  in1: () => bars([['公式內', .41, '41%', 1, '42 顆'], ['公式外', .16, '16%', 0, '其他 203 顆']], 1),
+  in2: () => bars([['公式內', .80, '80%', 1, '30 顆'], ['公式外', .47, '47%', 0, '其他 215 顆']], 1),
+  hold: () => bars(TYPES.map(T => [T.t, T.h, '.' + Math.round(T.h * 100), T.t === '長打偏向']), 1)
+};
+let advSort = [0, 1];
+function drawAdv(tb) {
+  const [k, d] = advSort, H = ['打者', '出賽', 'OPS', '好球率 −10pp', '揮空率 −10pp', '選球面', '揮棒面'];
+  const dv = v => { const w = Math.min(Math.abs(v), 55) / 55 * 50; return `<span class="dv"><i class="${v > 0 ? 'o' : ''}" style="${v >= 0 ? 'left' : 'right'}:50%;width:${w}%"></i></span>`; };
+  const rows = ADV.slice().sort((a, b) => (typeof a[k] === 'number' ? a[k] - b[k] : k === 0 ? parseInt(a[0].slice(3)) - parseInt(b[0].slice(3)) : a[k].localeCompare(b[k], 'zh-Hant')) * d);
+  tb.innerHTML = `<thead><tr>${H.map((h, i) => `<th class="${i && i < 5 ? 'n' : ''}"><button data-i="${i}">${h}${k === i ? (d > 0 ? ' ↑' : ' ↓') : ''}</button></th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>
+    <td><a href="#batter-${parseInt(r[0].slice(3))}">${esc(r[0])}</a>${r[0] === '打者 11' ? '＊' : ''}</td><td class="n">${r[1]}</td><td class="n">${ops(r[2])}</td>
+    <td class="n"><span style="display:inline-flex;gap:8px;align-items:center">${sgn(r[3])}${dv(r[3])}</span></td><td class="n"><span style="display:inline-flex;gap:8px;align-items:center">${sgn(r[4])}${dv(r[4])}</span></td>
+    <td class="${advCls(r[5])}">${esc(r[5])}</td><td class="${advCls(r[6])}">${esc(r[6])}</td></tr>`).join('')}</tbody>`;
+}
+function drawRx(el, t) {
+  el.innerHTML = MAP.filter(m => !t || m.t === t).map(m => { const [f, p, g, d] = RX[m.a];
+    return `<div class="rx"><span><a href="#batter-${m.i}">${esc(m.a)}</a>${m.A ? '＊' : ''}<small>${esc(m.t)}</small></span>${dumb(m.a)}
+      <span class="d ${HOT.includes(d) ? 'hot' : ''}">${esc(d)}<small>${esc(f)}優質 練 ${pct(p)}・賽 ${pct(g)}</small></span></div>`; }).join('')
+    + '<p class="note">刻度 0–36%。少於 10 球標為資料少。＊為講稿中的球員 A。</p>';
+}
+const lg = p => Math.log(p / (1 - p));
+function drawLogit() {
+  const s = $('logitSvg'); if (!s || !s.clientWidth) return;
+  const W = s.clientWidth, H = s.clientHeight, p0 = +$('pSlide').value / 100, p1 = p0 + .05;
+  const sx = p => 30 + p * (W - 50), sy = v => H / 2 - v / 3.2 * (H / 2 - 16);
+  let d = ''; for (let i = 1; i < 100; i++) d += (i === 1 ? 'M' : 'L') + sx(i / 100).toFixed(1) + ' ' + sy(lg(i / 100)).toFixed(1);
+  s.innerHTML = `<line x1="30" x2="${W - 20}" y1="${sy(0)}" y2="${sy(0)}" stroke="#d4d4d4"/><path d="${d}" fill="none" stroke="${INK}" stroke-width="2.5"/>
+    <rect x="${sx(p0)}" y="${sy(lg(p1))}" width="${sx(p1) - sx(p0)}" height="${sy(lg(p0)) - sy(lg(p1))}" fill="${OR}"/>
+    <text x="34" y="16" font-size="13" fill="#6b6b6b">logit</text><text x="${W - 20}" y="${H - 6}" font-size="13" fill="#6b6b6b" text-anchor="end">比例 p</text>`;
+  $('pOut').textContent = `${Math.round(p0 * 100)}% → ${Math.round(p1 * 100)}%，logit 差 ${(lg(p1) - lg(p0)).toFixed(2)}`;
+}
+const logitRO = new ResizeObserver(drawLogit);
+
+function initPages(root) {
+  for (const el of root.querySelectorAll('[data-bars]')) el.innerHTML = FILL[el.dataset.bars](0);
+  for (const el of root.querySelectorAll('[data-hitseg]')) segBind(el, d => { root.querySelector('[data-bars=hit]').innerHTML = FILL.hit(+d.k); });
+  for (const el of root.querySelectorAll('[data-map]')) mapRO.observe(el);
+  for (const el of root.querySelectorAll('[data-types]')) el.innerHTML = TYPES.map(typeCard).join('');
+  for (const el of root.querySelectorAll('[data-sigs]')) el.innerHTML = TYPES.map(T => `<div class="type ${T.c}"><h4><a href="#type-${T.id}">${T.t}</a></h4><p class="note" style="margin:0 0 8px">同群機率 ${T.p.toFixed(2)}</p>${sigList(T)}<p class="note">${T.note}</p></div>`).join('');
+  for (const el of root.querySelectorAll('[data-adv]')) { drawAdv(el); el.addEventListener('click', e => { const b = e.target.closest('th button'); if (!b) return; const i = +b.dataset.i; advSort = [i, advSort[0] === i ? -advSort[1] : (i ? -1 : 1)]; drawAdv(el); }); }
+  for (const el of root.querySelectorAll('[data-rx]')) drawRx(el, el.dataset.rx || '');
+  for (const el of root.querySelectorAll('[data-rxseg]')) segBind(el, d => drawRx(root.querySelector('[data-rx]'), d.t));
+  for (const el of root.querySelectorAll('[data-use]')) el.innerHTML = [['5 場', '大專盃直播', '11/21–11/30'], ['16–43 人', '每場互動觀眾', '留言或應援的暱稱數'], ['約 980 次', '每場火箭應援', '中位數；聊天共 686 則'], ['174 場', '球員卡線上對戰', '19 支隊伍，12/1 起'], ['38 場', '賽後分享', '9 位使用者']]
+    .map(([n, t, s]) => `<div class="key"><span class="big" style="font-size:clamp(30px,4vw,44px)">${n}</span><b>${t}</b><span class="note" style="margin:0">${s}</span></div>`).join('');
+  for (const el of root.querySelectorAll('.qr .code')) { try { const q = qrcode(0, 'M'); q.addData(el.dataset.u); q.make(); el.innerHTML = q.createSvgTag({cellSize: 4, margin: 0, scalable: true}); } catch (e) { el.remove(); } }
+  if (root.querySelector('#logitSvg')) { $('pSlide').addEventListener('input', drawLogit); logitRO.observe($('logitSvg')); }
+}
+
+// ---------- books ----------
+let hi = () => {};
+const CH = [...document.querySelectorAll('template[id^=ch-]')];
+$('chs').insertAdjacentHTML('beforeend', CH.map((t, i) => `<a href="#ch-${i + 1}" title="${esc(t.dataset.t)}">${esc(t.dataset.s)}</a>`).join(''));
+function batterPages(n) {
+  const m = MAP[n - 1], T = typeOf(m.t), [f, p, g, d] = RX[m.a], v = ADV[n - 1], med = MED[f];
+  const lvl = m.lv > .5 ? '在全隊前段' : m.lv < -.5 ? '還在進步' : '在中段', sty = m.st > .5 ? '偏長打' : m.st < -.5 ? '偏接觸' : '長打和接觸差不多';
+  const pages = [`<section><div class="grid g2"><div>
+      <h3>${esc(m.t)}</h3><p class="lede">打法${sty}；整體水準${lvl}。</p>
+      <div class="key"><span class="big">${m.s.toFixed(2)}</span><b>同群機率</b><span class="note" style="margin:0">重抽 500 次，他和同型隊友分在一起的比例</span></div>
+      <p style="margin-top:16px">同型隊友：${members(T).filter(x => x !== m).map(x => `<a href="#batter-${x.i}">打者 ${x.i}</a>`).join('、')}</p>
+      <a class="chip" href="#type-${T.id}">看${esc(m.t)}的練習訊號 →</a></div>
+    <div class="panel"><h4>這一型要追的球</h4><p>${esc(T.goal)}</p><p class="note" style="margin-top:0">${esc(T.ref)}</p><h4 style="margin-top:14px">型態是起點</h4><p style="margin:0">教練可以改寫方向：如果看到長打天分，目標就能改成長打偏向，處方跟著換。</p></div></div></section>`,
+   `<section><h3>練習處方：${esc(d)}</h3><p class="lede">看「${esc(f)}優質」：扎實＋平飛＋${esc(f)}方向。</p>
+      ${dumb(m.a)}<div class="lg"><span><i style="background:#fff;border:3px solid var(--ink)"></i>正投練習 ${pct(p)}（隊上中位數 ${pct(med[0])}）</span><span><i style="background:var(--or)"></i>比賽 ${pct(g)}（隊上中位數 ${pct(med[1])}）</span></div>
+      <p class="punch">${esc(ADVICE[d])}</p><p class="note">練習為正投，比賽為有落點的場內球；整季 17 場。系統列出該練什麼、現在做到多少，怎麼練交給教練。</p></section>`,
+   `<section><h3>比賽時的攻擊參考</h3><div class="grid g3">
+      <div class="key"><span class="big">${ops(v[2])}</span><b>OPS</b><span class="note" style="margin:0">出賽 ${v[1]} 場</span></div>
+      <div class="key"><span class="big">${sgn(v[3])}</span><b>對手好球率 −10pp 時的 OPS 變化</b><span class="note ${advCls(v[5])}" style="margin:0">選球面：${esc(v[5])}</span></div>
+      <div class="key"><span class="big">${sgn(v[4])}</span><b>自己揮空率 −10pp 時的 OPS 變化</b><span class="note ${advCls(v[6])}" style="margin:0">揮棒面：${esc(v[6])}</span></div></div>
+      <p class="note">（傾向）＝80% 區間跨 0。這是關聯，還不能說是因果；跟平常的練習處方分開看。</p></section>`];
+  if (m.A) pages.push(`<section><h3>球員 A：打數太少時，系統不直接下結論</h3><div class="bars">${bars([['9/19、10/3', .5, '帳面 .500', 0, '6 打數 3 安打'], ['調整後', .416, '.416', 1], ['10/3、10/31', .286, '帳面 .286', 0, '7 打數 2 安打'], ['調整後', .303, '.303', 1]], .6)}</div>
+      <p class="note">調整後打擊率＝（安打 + 0.325 × 5.5）÷（打數 + 5.5）。帳面掉 .214，調整後只掉 .113。</p><p class="punch">最近兩場有下滑，但打數還少，先觀察。</p></section>`);
+  return {k: m.A ? '打者 11（球員 A）' : m.a, t: `${m.a}・${m.t}`, pages};
+}
+function typePages(T) {
+  const mem = members(T);
+  return {k: '型態', t: `${T.t}（${mem.length} 人）`, pages: [
+   `<section><div class="grid g2"><div><span class="big">${T.p.toFixed(2)}</span><p class="note" style="margin-top:4px">同群機率：重抽 500 次，被分在同一群的比例</p><h3 style="margin-top:16px">${esc(T.d)}</h3><p class="lede">${esc(T.goal)}</p><p class="note">${esc(T.ref)}</p></div>
+     <div><h4>成員（點開看個人）</h4><div class="seg">${mem.map(m => `<a class="chip" href="#batter-${m.i}">${esc(m.a)}${m.A ? '＊' : ''}</a>`).join('')}</div></div></div></section>`,
+   `<section><h3>遺傳演算法找到的練習訊號</h3>${sigList(T)}<p class="note">${esc(T.note)}</p><div class="key" style="margin-top:20px"><span class="big">.${Math.round(T.h * 100)}</span><b>練習分半驗證：另一半的把握度</b></div><p class="note">14 位打者，屬候選訊號；每型約需 16 人才能統計證實。</p></section>`,
+   `<section><h3>這一型的練習處方</h3><div class="lg"><span><i style="background:#fff;border:3px solid var(--ink)"></i>正投練習</span><span><i style="background:var(--or)"></i>比賽</span></div><div data-rx="${esc(T.t)}" style="margin-top:8px"></div></section>`]};
+}
+const book = $('book'), pagesEl = $('pages');
+function open(spec) {
+  $('bKicker').textContent = spec.k; $('bTitle').textContent = spec.t;
+  pagesEl.innerHTML = spec.pages.map(h => `<div class="page">${h}</div>`).join('');
+  initPages(pagesEl);
+  pagesEl.scrollTo({left: 0, behavior: 'instant'});
+  book.classList.add('on'); count(); $('bookClose').focus({preventScroll: true});
+}
+function close() { book.classList.remove('on'); if (location.hash) history.replaceState(null, '', location.pathname + location.search); hi(null); }
+const nP = () => pagesEl.children.length, cur = () => Math.round(pagesEl.scrollLeft / pagesEl.clientWidth);
+function go(d) { const i = Math.max(0, Math.min(nP() - 1, cur() + d)); pagesEl.scrollTo({left: i * pagesEl.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }
+function count() { const i = cur(); $('pno').textContent = `${i + 1} / ${nP()}`; $('prev').disabled = i === 0; $('next').disabled = i === nP() - 1; }
+pagesEl.addEventListener('scroll', () => requestAnimationFrame(count));
+$('prev').addEventListener('click', () => go(-1)); $('next').addEventListener('click', () => go(1));
+$('bookClose').addEventListener('click', close);
+book.addEventListener('click', e => { if (e.target === book) close(); });
+addEventListener('keydown', e => { if (!book.classList.contains('on')) return; if (e.key === 'ArrowRight' && e.target.type !== 'range') go(1); else if (e.key === 'ArrowLeft' && e.target.type !== 'range') go(-1); else if (e.key === 'Escape') close(); });
+function route() {
+  const h = location.hash.slice(1); let m;
+  if ((m = h.match(/^ch-(\d+)(?:-(\d+))?$/)) && CH[m[1] - 1]) {
+    const n = +m[1], at = +(m[2] || 1) - 1, t = CH[n - 1], nx = CH[n], pv = CH[n - 2], pages = [...t.content.querySelectorAll('section')].map(s => s.outerHTML);
+    pages[pages.length - 1] = pages[pages.length - 1].replace(/<\/section>$/, `<div class="nextch">${pv ? `<a class="chip" href="#ch-${n - 1}">← ${esc(pv.dataset.s)}</a>` : '<span></span>'}${nx ? `<a class="chip go" href="#ch-${n + 1}">下一章：${esc(nx.dataset.s)} →</a>` : '<a class="chip go" href="#">回到主視覺地圖 →</a>'}</div></section>`);
+    open({k: `${n}／${CH.length}　${t.dataset.s}`, t: t.dataset.t, pages}); hi(null);
+    if (at > 0) requestAnimationFrame(() => { pagesEl.scrollTo({left: Math.min(at, nP() - 1) * pagesEl.clientWidth, behavior: 'instant'}); count(); });
+    for (const a of document.querySelectorAll('#chs a')) a.classList.toggle('on', a.getAttribute('href') === '#ch-' + n);
+  }
+  else if ((m = h.match(/^book-batter-(\d+)$/)) && MAP[m[1] - 1]) { open(batterPages(+m[1])); }
+  else if ((m = h.match(/^book-type-(\w+)$/)) && byId(m[1])) { open(typePages(byId(m[1]))); }
+  else {
+    book.classList.remove('on'); for (const a of document.querySelectorAll('#chs a')) a.classList.remove('on');
+    if ((m = h.match(/^batter-(\d+)$/)) && MAP[m[1] - 1]) { const n = +m[1]; zoom(typeOf(MAP[n - 1].t).id); batterPanel(n); }
+    else if ((m = h.match(/^type-(\w+)$/)) && byId(m[1])) { zoom(m[1]); typePanel(byId(m[1])); }
+    else { zoom(null); introPanel(); }
+  }
+}
+addEventListener('hashchange', route);
+
+// ---------- the type map (flat islands), drawn inside the 成果 chapter ----------
+const ISL = {'長打偏向': {fill: '#fde0d4', ink: OR}, '接觸偏向': {fill: '#d9d9d9', ink: INK}, '均衡': {fill: '#f4f4f4', ink: '#555', line: '#9a9a9a'}};
+let focusT = null;
+hi = t => { focusT = t; };
+const hull = pts => {
+  const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); if (p.length < 3) return p;
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const q of p) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (const q of p.slice().reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+};
+function drawMap(svg) {
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  const P = {l: 46, r: 30, t: 40, b: 112}, nar = W < 520, R = W < 520 ? 14 : 17;
+  const sx = v => P.l + (v + 3.05) / 5.3 * (W - P.l - P.r), sy = v => P.t + (1.55 - v) / 3.05 * (H - P.t - P.b);
+  // pin positions, nudged apart so numbers never cover each other
+  const pts = MAP.map(m => ({m, x0: sx(m.st), y0: sy(m.lv), x: sx(m.st), y: sy(m.lv)}));
+  for (let k = 0; k < 120; k++) for (const a of pts) {
+    for (const b of pts) if (a !== b) { const dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy) || .1, need = R * 2 + 6; if (d < need) { a.x += dx / d * (need - d) / 2; a.y += dy / d * (need - d) / 2; } }
+    a.x += (a.x0 - a.x) * .04; a.y += (a.y0 - a.y) * .04;
+  }
+  let s = `<rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>
+    <line x1="${P.l}" y1="${H - 34}" x2="${W - P.r}" y2="${H - 34}" stroke="${INK}" stroke-width="1.5" marker-end="url(#ah)"/>
+    <line x1="${P.l - 10}" y1="${H - 34}" x2="${P.l - 10}" y2="${P.t - 10}" stroke="${INK}" stroke-width="1.5" marker-end="url(#ah)"/>
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${INK}"/></marker></defs>
+    <text x="${P.l}" y="${H - 10}" font-size="14" fill="${INK}">← 偏接觸${nar ? '' : '（擊中好、長打弱）'}</text>
+    <text x="${W - P.r}" y="${H - 10}" font-size="14" fill="${INK}" text-anchor="end">偏長打${nar ? '' : '（長打強、揮空多）'} →</text>
+    <text x="${P.l - 4}" y="${P.t - 18}" font-size="14" fill="${INK}">整體水準高</text>
+    <text x="${P.l - 4}" y="${H - 42}" font-size="13" fill="#6b6b6b">水準低</text>`;
+  // islands
+  let labels = '';
+  for (const T of TYPES) {
+    const mem = pts.filter(p => p.m.t === T.t), h = hull(mem.map(p => [p.x, p.y])), c = ISL[T.t], dim = focusT && focusT !== T.t;
+    const d = h.length > 2 ? 'M' + h.map(q => q.map(v => v.toFixed(1)).join(' ')).join('L') + 'Z' : `M${h[0][0]} ${h[0][1]}L${h[1][0]} ${h[1][1]}`;
+    const cx = mem.reduce((a, p) => a + p.x, 0) / mem.length, top = Math.min(...mem.map(p => p.y)), bot = Math.max(...mem.map(p => p.y));
+    const below = T.t === '均衡' || (T.t === '長打偏向' && !nar), ly = below ? bot + R * 1.6 + 22 : top - R * 2.2 - 22, lx = Math.max(P.l + 70, Math.min(W - P.r - 70, cx));
+    s += `<g class="isl" tabindex="0" role="button" data-id="${T.id}" aria-label="${T.t}：點開看練習訊號" opacity="${dim ? .35 : 1}">
+      ${c.line ? `<path d="${d}" fill="none" stroke="${c.line}" stroke-width="${R * 4.4 + 3}" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
+      <path class="blob" d="${d}" fill="${c.fill}" stroke="${c.fill}" stroke-width="${R * 4.4}" stroke-linejoin="round" stroke-linecap="round"/>
+      </g>`;
+    labels += `<g class="isl" data-id="${T.id}" opacity="${dim ? .35 : 1}" paint-order="stroke" stroke="#fff" stroke-width="5" stroke-linejoin="round">
+      <text x="${lx}" y="${ly}" text-anchor="middle" font-size="${nar ? 17 : 21}" font-weight="900" fill="${c.ink}">${T.t} →</text>
+      <text x="${lx}" y="${ly + 19}" text-anchor="middle" font-size="13" fill="${INK}">${mem.length} 人・同群機率 ${T.p.toFixed(2)}</text></g>`;
+  }
+  s += labels;
+  // pins
+  for (const p of pts) {
+    const m = p.m, fill = m.t === '長打偏向' ? OR : m.t === '接觸偏向' ? INK : '#fff', txt = m.t === '均衡' ? INK : '#fff', dim = focusT && focusT !== m.t;
+    s += `<g class="pin" tabindex="0" role="button" data-i="${m.i}" aria-label="${esc(m.a)}，${esc(m.t)}，${esc(RX[m.a][3])}" opacity="${dim ? .3 : 1}">
+      ${Math.hypot(p.x - p.x0, p.y - p.y0) > 4 ? `<line x1="${p.x0}" y1="${p.y0}" x2="${p.x}" y2="${p.y}" stroke="${INK}" stroke-width="1"/><circle cx="${p.x0}" cy="${p.y0}" r="2.5" fill="${INK}"/>` : ''}
+      ${m.A ? `<circle class="ring" cx="${p.x}" cy="${p.y}" r="16"/>` : ''}
+      <circle class="c" cx="${p.x}" cy="${p.y}" r="${R}" fill="${fill}" stroke="${m.t === '均衡' ? INK : '#fff'}" stroke-width="2"/>
+      <text x="${p.x}" y="${p.y + 5}" text-anchor="middle" font-size="${R - 2}" font-weight="700" font-family="Lexend" fill="${txt}" pointer-events="none">${m.i}</text>
+      <title>${esc(m.a)}・${esc(m.t)}・${esc(RX[m.a][3])}</title></g>`;
+  }
+  svg.innerHTML = s;
+}
+const mapRO = new ResizeObserver(es => es.forEach(e => drawMap(e.target)));
+const act = e => { const p = e.target.closest('.tmap .pin'), i = e.target.closest('.tmap .isl'); if (p) location.hash = 'batter-' + p.dataset.i; else if (i) location.hash = 'type-' + i.dataset.id; };
+pagesEl.addEventListener('click', act);
+pagesEl.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.tmap')) { e.preventDefault(); act(e); } });
+
+// ---------- home: the key visual is the map; clicking focuses a part and the side panel follows ----------
+const EYE = {'選球受益': '等好球對他有幫助', '選球過頭': '太挑球反而吃虧', '過頭（傾向）': '可能太挑球（還不確定）', '不明顯': '等不等球差別不大'};
+const SWG = {'接觸受益': '縮短揮棒、先求碰到有幫助', '接觸（傾向）': '縮短揮棒可能有幫助（還不確定）', '不明顯': '縮不縮短揮棒差別不大'};
+const byId = id => TYPES.find(T => T.id === id);
+// rows of the key visual, in its 1920 × 960 frame (the picture is cropped to 2:1 from the top)
+const BANDS = {power: [360, 585], contact: [585, 700], balanced: [700, 835]};
+const LABS = [['contact', 1050, 218, 245, 52], ['power', 1330, 218, 370, 52], ['balanced', 1165, 873, 220, 50]];
+$('spots').innerHTML = TYPES.map(T => { const [a, b] = BANDS[T.id]; return `<button class="band" data-id="${T.id}" style="left:3%;width:94%;top:${a / 9.6}%;height:${(b - a) / 9.6}%" aria-label="${T.t}：放大看這一型"><span>${T.t}・點我放大</span></button>`; }).join('')
+  + LABS.map(([id, x, y, w, h]) => `<button class="lab" data-id="${id}" style="left:${x / 19.2}%;top:${y / 9.6}%;width:${w / 19.2}%;height:${h / 9.6}%" aria-label="${byId(id).t}"></button>`).join('');
+$('spots').addEventListener('click', e => { const b = e.target.closest('button'); if (b) location.hash = 'type-' + b.dataset.id; });
+function zoom(id) {
+  const w = $('world');
+  for (const b of $('spots').querySelectorAll('.band')) b.classList.toggle('on', b.dataset.id === id);
+  $('reset').hidden = !id; $('hint').hidden = !!id; $('app').classList.toggle('zoomed', !!id);
+  if (!id) { w.style.transform = ''; return; }
+  const [a, b] = BANDS[id]; w.style.transformOrigin = `50% ${(a + b) / 2 / 9.6}%`; w.style.transform = 'scale(1.85)';
+}
+$('reset').addEventListener('click', () => { history.replaceState(null, '', location.pathname + location.search); route(); });
+
+const chipsHTML = (sel, label) => `<div class="pick"><span>${label}</span><div id="chips" role="group" aria-label="選打者">${MAP.map(m => `<button data-i="${m.i}" class="${m.t === '長打偏向' ? 'l' : m.t === '接觸偏向' ? 'c' : ''}" aria-pressed="${m.i === sel}" aria-label="${esc(m.a)}，${esc(m.t)}" title="${esc(m.a)}・${esc(m.t)}">${m.i}${m.A ? '*' : ''}</button>`).join('')}</div></div>`;
+const panel = $('panel');
+panel.addEventListener('click', e => { const b = e.target.closest('#chips button'); if (b) location.hash = 'batter-' + b.dataset.i; });
+function introPanel() {
+  panel.innerHTML = `<h1>乙流補完計畫</h1><div class="sub">殘酷資源下的訓練綱領｜成大一般組棒球隊數據系統</div>
+    <p class="pitch">乙組常常只有一位教練，顧不到十幾位打者。我們用每天記得到的逐球紀錄，幫教練看出<b>每一位打者</b>是哪一型、卡在哪裡、該練什麼。</p>
+    <p class="note">左邊的山是一整季的逐球紀錄，三列是三種打法。點任一列，會放大到那一型。</p>
+    ${chipsHTML(0, '或直接選一位打者（＊是球員 A）')}
+    <div class="value"><div><b>低成本</b><span>不用 Rapsodo，每天練球、比賽就記得到</span></div><div><b>一份資料三用</b><span>訓練、直播行銷、球員卡遊戲</span></div><div><b>已在試行</b><span>成大一般組實際練球與比賽</span></div></div>
+    <a class="go" href="#ch-1">從頭看提案 →</a>
+    <div class="facts"><span>比賽 17 場・逐球 3,724 球</span><span>練習 7,775 球</span><span>14 位打者（匿名）</span><span>2026/8/30–11/30</span></div>`;
+  panel.scrollTop = 0;
+}
+function typePanel(T) {
+  const mem = members(T);
+  panel.innerHTML = `<div class="crumb"><button data-back>← 全景</button></div>
+    <div class="kick">型態・${mem.length} 人</div><h2>${esc(T.t)}</h2><p>${esc(T.d)}。分型只看打法，同一型裡有人強、有人還在進步。</p>
+    <div class="key"><span class="big">${T.p.toFixed(2)}</span><span class="note" style="margin:0">同群機率：重抽 500 次，被分在同一型的比例</span></div>
+    <div class="tsig"><h4 style="margin-top:10px">遺傳演算法找到的練習訊號</h4>${sigList(T)}<p class="note">百分比是比賽裡全部場內球中，這種球的強勁率或安打率。${esc(T.note)}</p></div>
+    <h4 style="margin-top:16px">這一型要追的球</h4><p style="margin:0">${esc(T.goal)}</p><p class="note">${esc(T.ref)}</p>
+    ${chipsHTML(0, '點一位成員，看他的球員卡')}
+    <div class="crumb" style="margin-top:16px"><a href="#book-type-${T.id}">這一型的完整書頁</a><a href="#ch-6-5">研究怎麼找出訊號</a></div>`;
+  for (const b of panel.querySelectorAll('#chips button')) if (MAP[b.dataset.i - 1].t !== T.t) b.style.opacity = .25;
+  panel.scrollTop = 0;
+}
+function batterPanel(n) {
+  const m = MAP[n - 1], T = typeOf(m.t), [f, p, g, d] = RX[m.a], v = ADV[n - 1], med = MED[f];
+  panel.innerHTML = `<div class="crumb"><button data-back>← 全景</button><a href="#type-${T.id}">${esc(T.t)}</a></div>
+    <p class="note" style="margin:0 0 6px">這是教練在系統裡看到的一張球員卡</p>
+    <article id="card"><div class="hd ${T.c}"><h2>${esc(m.a)}${m.A ? '（球員 A）' : ''}<small>${esc(T.d)}</small></h2><span class="tag" style="color:${T.c === 'l' ? OR : T.c === 'b' ? '#6b6b6b' : INK}">${esc(m.t)}</span></div>
+    <div class="row"><b>卡在哪裡</b><p class="v ${HOT.includes(d) ? 'o' : ''}">${esc(d)}</p>
+      ${[['練習', p, med[0], ''], ['比賽', g, med[1], 'o']].map(([k, x, md, c]) => `<div class="cmp"><span>${k}</span><div class="r"><i class="${c}" style="width:${Math.min(x, .36) / .36 * 100}%"></i><s style="left:${md / .36 * 100}%"></s></div><span><b>${pct(x)}</b> <small>隊上 ${pct(md)}，${x >= md ? '高於' : '低於'}</small></span></div>`).join('')}
+      <p class="note">比的是${esc(f)}優質擊球（扎實、平飛、${esc(f)}方向）占幾成；虛線是隊上中位數。</p></div>
+    <div class="row"><b>該練什麼</b><p class="v">${esc(m.t === '均衡' ? `他較弱的一項是${f}，先追扎實${f}平飛。` : T.goal)}</p><p class="note" style="margin-top:4px">${esc(T.ref)}</p><p style="margin-top:8px">${esc(ADVICE[d])}</p></div>
+    <div class="row"><b>比賽時</b><p>${esc(EYE[v[5]] || v[5])}；${esc(SWG[v[6]] || v[6])}。</p></div>
+    <div class="row"><b>有幾成把握</b><p><span class="v">${Math.round(m.s * 100)}%</span>　重抽 500 次，他有這麼多次被分在${esc(m.t)}。型態只是起點，教練可以改方向。</p></div>
+    <div class="more"><a class="chip" href="#book-batter-${n}">看他的完整書頁 →</a></div></article>
+    ${chipsHTML(n, '換一位打者')}`;
+  panel.scrollTop = 0;
+}
+panel.addEventListener('click', e => { if (e.target.closest('[data-back]')) { history.replaceState(null, '', location.pathname + location.search); route(); } });
+
+// ---------- loader: real download progress of the key visual, shown as a season's dates ----------
+{
+  const KV = 'img/kv.jpg', SIZE = 243125, D0 = Date.UTC(2026, 7, 30), D1 = Date.UTC(2026, 10, 30);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const show = f => { $('lbar').style.width = (f * 100).toFixed(1) + '%'; const d = new Date(D0 + (D1 - D0) * f); $('ldDate').textContent = `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
+  let target = 0, shown = 0, ready = false, over = false;
+  const finish = () => { if (over) return; over = true; clearInterval(iv); $('loader').classList.add('out'); $('app').classList.add('in'); setTimeout(() => $('loader').remove(), 700); };
+  const tick = () => {   // the dates never run ahead of the real download
+    shown = Math.min(target, shown + (reduce ? 1 : .022)); show(shown);
+    if (ready && shown >= 1) finish();
+  };
+  const iv = setInterval(tick, 25);
+  setTimeout(() => { if (!over) { show(1); finish(); } }, 9000);   // never keep anyone behind the loader
+  const done = src => { const img = $('kv'); img.onload = img.onerror = () => { target = 1; ready = true; }; img.src = src; };
+  (async () => {
+    try {
+      const r = await fetch(KV); const total = +r.headers.get('content-length') || SIZE, rd = r.body.getReader(), parts = []; let got = 0;
+      for (;;) { const {done: end, value} = await rd.read(); if (end) break; parts.push(value); got += value.length; target = Math.min(.98, got / total); }
+      done(URL.createObjectURL(new Blob(parts, {type: 'image/jpeg'})));
+    } catch (e) { done(KV); }
+  })();
+}
+route();
+}
+</script>
+</body>
+</html>
